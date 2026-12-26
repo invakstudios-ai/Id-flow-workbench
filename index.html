@@ -1,0 +1,3284 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ID.FLOW // Industrial Design AI Workbench</title>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace']
+          },
+          colors: {
+            studio: {
+              bg: '#0b0d10',
+              panel: '#12161c',
+              card: '#181d25',
+              border: '#262e3b',
+              orange: '#f97316',
+              orangeHover: '#ea580c',
+              cyan: '#38bdf8',
+              green: '#10b981',
+              alum: '#cbd5e1',
+              muted: '#94a3b8'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Three.js r128 for 3D Parametric Massing, X-Ray Packaging & STL/STEP CAD Export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <!-- jsPDF 2.5.1 for Client-Side PDS Dossier & 5-Frame Sketchbook PDF Exports -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <style>
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #0b0d10; }
+    ::-webkit-scrollbar-thumb { background: #262e3b; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #f97316; }
+
+    .blueprint-grid {
+      background-color: #0d131f;
+      background-image:
+        linear-gradient(to right, rgba(56, 189, 248, 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(56, 189, 248, 0.08) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+  </style>
+</head>
+<body class="bg-studio-bg text-slate-100 font-sans antialiased min-h-screen selection:bg-studio-orange selection:text-white">
+
+  <!-- =============================================================== -->
+  <!-- TOP STUDIO HEADER & EXPORT RIBBON                               -->
+  <!-- =============================================================== -->
+  <header class="sticky top-0 z-40 bg-studio-bg/95 backdrop-blur-md border-b border-studio-border">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand Identity -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-studio-orange/15 border border-studio-orange/40 flex items-center justify-center text-studio-orange shadow-inner">
+          <i class="fa-solid fa-compass-drafting text-lg"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-mono font-bold tracking-tight text-sm sm:text-base text-white">ID.FLOW <span class="text-studio-orange">//</span> WORKBENCH</h1>
+            <span class="hidden sm:inline-block text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-studio-card border border-studio-border text-studio-cyan">REV 4.1 • 50-SKETCH IDEATION + CAD</span>
+          </div>
+          <p class="text-[11px] text-studio-muted font-mono">End-to-End Industrial Design Pipeline • 5-Frame Sketchbook • Cloudflare + Gemini + Antigravity</p>
+        </div>
+      </div>
+
+      <!-- Right Controls & Export Studio Dropdown -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="openSetupGuideModal()" class="px-3 py-1.5 rounded-xl bg-studio-card hover:bg-studio-border border border-studio-border text-xs font-mono text-studio-cyan flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-cloud-arrow-up"></i>
+          <span>Cloudflare + Antigravity Setup</span>
+        </button>
+
+        <button onclick="openApiModal()" class="px-3 py-1.5 rounded-xl bg-studio-card hover:bg-studio-border border border-studio-border text-xs font-mono text-studio-alum flex items-center gap-1.5 transition">
+          <span id="apiStatusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span id="apiStatusText">API &amp; Cloudflare Config</span>
+        </button>
+
+        <!-- Master Export Dropdown -->
+        <div class="relative">
+          <button onclick="toggleExportMenu()" class="px-3.5 py-1.5 rounded-xl bg-studio-orange hover:bg-studio-orangeHover text-white text-xs font-mono font-semibold flex items-center gap-2 shadow-lg shadow-studio-orange/20 transition">
+            <i class="fa-solid fa-file-export"></i>
+            <span>Export Studio</span>
+            <i class="fa-solid fa-chevron-down text-[10px]"></i>
+          </button>
+
+          <div id="exportDropdownMenu" class="hidden absolute right-0 mt-2 w-72 rounded-2xl bg-studio-panel border border-studio-border shadow-2xl p-2 z-50 space-y-1">
+            <div class="px-2.5 py-1 text-[10px] font-mono uppercase text-studio-muted">Documents &amp; Sketchbooks</div>
+            <button onclick="exportPDSPdf(); hideExportMenu();" class="w-full text-left px-3 py-2 rounded-xl hover:bg-studio-card flex items-center justify-between text-xs font-mono transition">
+              <span><i class="fa-solid fa-file-pdf text-red-400 w-5"></i>PDS + Ideation Dossier (.pdf)</span>
+              <span class="text-[10px] text-studio-muted">Steps 1–5 + 3D</span>
+            </button>
+            <button onclick="export5FrameSketchbookPDF(); hideExportMenu();" class="w-full text-left px-3 py-2 rounded-xl hover:bg-studio-card flex items-center justify-between text-xs font-mono transition">
+              <span><i class="fa-solid fa-pencil text-studio-orange w-5"></i>5-Frame Sketchbook (.pdf)</span>
+              <span class="text-[10px] text-studio-muted">All 50 Sketches</span>
+            </button>
+            <button onclick="exportStudioJpeg(); hideExportMenu();" class="w-full text-left px-3 py-2 rounded-xl hover:bg-studio-card flex items-center justify-between text-xs font-mono transition">
+              <span><i class="fa-solid fa-file-image text-amber-400 w-5"></i>Presentation Sheet (.jpg)</span>
+              <span class="text-[10px] text-studio-muted">3D + Thumbnails</span>
+            </button>
+            <button onclick="downloadPDSMarkdown(); hideExportMenu();" class="w-full text-left px-3 py-2 rounded-xl hover:bg-studio-card flex items-center justify-between text-xs font-mono transition">
+              <span><i class="fa-solid fa-file-lines text-studio-alum w-5"></i>Spec Markdown (.md)</span>
+              <span class="text-[10px] text-studio-muted">Docs / Git</span>
+            </button>
+
+            <div class="px-2.5 py-1 pt-2 text-[10px] font-mono uppercase text-studio-cyan border-t border-studio-border">3D CAD, Printing &amp; Video</div>
+            <button onclick="exportBinarySTL(); hideExportMenu();" class="w-full text-left px-3 py-2 rounded-xl hover:bg-studio-card flex items-center justify-between text-xs font-mono transition">
+              <span><i class="fa-solid fa-cubes text-studio-orange w-5"></i>3D Print Mesh (.stl)</span>
+              <span class="text-[10px] text-studio-muted">Binary mm</span>
+            </button>
+            <button onclick="exportISO10303STEP(); hideExportMenu();" class="w-full text-left px-3 py-2 rounded-xl hover:bg-studio-card flex items-center justify-between text-xs font-mono transition">
+              <span><i class="fa-solid fa-cube text-studio-cyan w-5"></i>Solid CAD Assembly (.step)</span>
+              <span class="text-[10px] text-studio-muted">AP214 B-Rep</span>
+            </button>
+            <button onclick="downloadBlueprintSVG(); hideExportMenu();" class="w-full text-left px-3 py-2 rounded-xl hover:bg-studio-card flex items-center justify-between text-xs font-mono transition">
+              <span><i class="fa-solid fa-drafting-compass text-sky-300 w-5"></i>2D Ortho Drawing (.svg)</span>
+              <span class="text-[10px] text-studio-muted">Vector CAD</span>
+            </button>
+            <button onclick="record360TurntableVideo(); hideExportMenu();" class="w-full text-left px-3 py-2 rounded-xl hover:bg-studio-card flex items-center justify-between text-xs font-mono transition">
+              <span><i class="fa-solid fa-video text-studio-green w-5"></i>360° Turntable (.webm)</span>
+              <span class="text-[10px] text-studio-muted">5s Capture</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick One-Click Export Ribbon -->
+    <div class="bg-studio-panel/90 border-t border-studio-border">
+      <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2">
+        <span class="text-[11px] font-mono text-studio-muted uppercase flex items-center gap-1.5">
+          <i class="fa-solid fa-bolt text-studio-orange"></i> Direct Handover Exports:
+        </span>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button onclick="exportPDSPdf()" class="px-2.5 py-1 rounded-lg bg-studio-card hover:bg-studio-border border border-studio-border text-xs font-mono text-white flex items-center gap-1.5 transition" title="Export Complete Multi-Section PDS + Ideation + 3D Dossier PDF">
+            <i class="fa-solid fa-file-pdf text-red-400"></i><span>PDF Dossier</span>
+          </button>
+          <button onclick="export5FrameSketchbookPDF()" class="px-2.5 py-1 rounded-lg bg-studio-orange/20 hover:bg-studio-orange/30 border border-studio-orange/50 text-xs font-mono text-studio-orange flex items-center gap-1.5 transition" title="Export Landscape 5-Frame (50 Sketches) Ideation Sketchbook PDF">
+            <i class="fa-solid fa-book-open"></i><span>Ideation PDF (50 Sketches)</span>
+          </button>
+          <button onclick="exportStudioJpeg()" class="px-2.5 py-1 rounded-lg bg-studio-card hover:bg-studio-border border border-studio-border text-xs font-mono text-white flex items-center gap-1.5 transition" title="Export Framed High-Res JPEG Presentation Sheet">
+            <i class="fa-solid fa-image text-amber-400"></i><span>JPEG</span>
+          </button>
+          <button onclick="exportBinarySTL()" class="px-2.5 py-1 rounded-lg bg-studio-card hover:bg-studio-border border border-studio-border text-xs font-mono text-white flex items-center gap-1.5 transition" title="Export True-Millimeter Binary STL for Cura / PrusaSlicer / Bambu Studio">
+            <i class="fa-solid fa-cubes text-studio-orange"></i><span>STL (3D Print)</span>
+          </button>
+          <button onclick="exportISO10303STEP()" class="px-2.5 py-1 rounded-lg bg-studio-card hover:bg-studio-border border border-studio-border text-xs font-mono text-white flex items-center gap-1.5 transition" title="Export ISO-10303-21 AP214 Solid B-Rep STEP CAD Assembly">
+            <i class="fa-solid fa-cube text-studio-cyan"></i><span>STEP (Solid CAD)</span>
+          </button>
+          <button onclick="downloadBlueprintSVG()" class="px-2.5 py-1 rounded-lg bg-studio-card hover:bg-studio-border border border-studio-border text-xs font-mono text-white flex items-center gap-1.5 transition" title="Export 2D Orthographic Front/Side/Top Vector SVG">
+            <i class="fa-solid fa-drafting-compass text-sky-300"></i><span>SVG Ortho</span>
+          </button>
+          <button onclick="record360TurntableVideo()" class="px-2.5 py-1 rounded-lg bg-studio-card hover:bg-studio-border border border-studio-border text-xs font-mono text-white flex items-center gap-1.5 transition" title="Record 5-Second 360° Turntable Video (.webm)">
+            <i class="fa-solid fa-video text-studio-green"></i><span>360° WebM</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- NON-BLOCKING STUDIO TOAST NOTIFICATION -->
+  <div id="studioToast" class="hidden fixed bottom-5 right-5 z-50 max-w-md bg-studio-panel border border-studio-orange/60 rounded-2xl px-4 py-3 shadow-2xl flex items-center gap-3">
+    <i id="studioToastIcon" class="fa-solid fa-circle-check text-studio-green text-base"></i>
+    <span id="studioToastMsg" class="text-xs font-mono text-white">Ready</span>
+  </div>
+
+  <!-- =============================================================== -->
+  <!-- MAIN WORKBENCH GRID                                             -->
+  <!-- =============================================================== -->
+  <main class="max-w-[1600px] mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+    <!-- ============================================================= -->
+    <!-- LEFT INPUT DOCK (4 COLS)                                      -->
+    <!-- ============================================================= -->
+    <aside class="lg:col-span-4 bg-studio-panel border border-studio-border rounded-2xl p-5 shadow-xl space-y-4 lg:sticky lg:top-28">
+      <div class="flex items-center justify-between border-b border-studio-border pb-3">
+        <div>
+          <span class="text-[10px] font-mono uppercase text-studio-orange font-bold">SEED INPUT // BRIEF, URL OR PHOTO</span>
+          <h2 class="text-sm font-bold text-white">Project Deconstruction Seed</h2>
+        </div>
+        <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-studio-card border border-studio-border text-studio-muted">STEPS 1–5</span>
+      </div>
+
+      <!-- OPTIONAL COMMERCIAL TARGETS AT THE TOP (AI ESTIMATES IF BLANK) -->
+      <div class="rounded-xl bg-studio-bg/90 border border-studio-cyan/30 p-3.5 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-mono uppercase text-studio-cyan font-bold flex items-center gap-1.5">
+            <i class="fa-solid fa-sliders"></i> Commercial Targets (Optional)
+          </span>
+          <button type="button" onclick="clearCommercialInputs()" class="text-[10px] font-mono text-studio-muted hover:text-white underline">Clear</button>
+        </div>
+        <p class="text-[11px] text-studio-muted leading-snug">Leave blank if unknown — the AI engine will benchmark and estimate realistic retail price, landed BOM, and tooling volume.</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[10px] font-mono uppercase text-studio-alum mb-1">Target Retail <span class="text-studio-muted">(Optional)</span></label>
+            <input id="targetRetailInput" type="text" placeholder="Auto-estimate (e.g. $199)" class="w-full rounded-xl bg-studio-card border border-studio-border focus:border-studio-cyan focus:outline-none px-3 py-2 text-xs font-mono text-white placeholder-slate-500" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-mono uppercase text-studio-alum mb-1">Annual Volume <span class="text-studio-muted">(Optional)</span></label>
+            <input id="annualVolumeInput" type="text" placeholder="Auto-estimate (e.g. 25k/yr)" class="w-full rounded-xl bg-studio-card border border-studio-border focus:border-studio-cyan focus:outline-none px-3 py-2 text-xs font-mono text-white placeholder-slate-500" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Sample Product Briefs -->
+      <div>
+        <div class="flex items-center justify-between mb-1.5">
+          <label class="text-[11px] font-mono uppercase text-studio-muted">Load Sample Product Brief</label>
+        </div>
+        <div class="grid grid-cols-1 gap-1.5">
+          <button type="button" onclick="loadSamplePreset(0)" class="text-left px-3 py-2 rounded-xl bg-studio-card hover:bg-studio-border/80 border border-studio-border text-xs flex items-center justify-between group transition">
+            <span class="truncate"><i class="fa-solid fa-temperature-half text-studio-orange mr-2"></i>Modular Handheld Thermal Camera</span>
+            <span class="text-[10px] font-mono text-studio-muted group-hover:text-white">LOAD →</span>
+          </button>
+          <button type="button" onclick="loadSamplePreset(1)" class="text-left px-3 py-2 rounded-xl bg-studio-card hover:bg-studio-border/80 border border-studio-border text-xs flex items-center justify-between group transition">
+            <span class="truncate"><i class="fa-solid fa-mug-hot text-studio-orange mr-2"></i>Force-Calibrated Smart Espresso Tamper</span>
+            <span class="text-[10px] font-mono text-studio-muted group-hover:text-white">LOAD →</span>
+          </button>
+          <button type="button" onclick="loadSamplePreset(2)" class="text-left px-3 py-2 rounded-xl bg-studio-card hover:bg-studio-border/80 border border-studio-border text-xs flex items-center justify-between group transition">
+            <span class="truncate"><i class="fa-solid fa-pen-nib text-studio-orange mr-2"></i>Ergonomic 40kHz Ultrasonic Craft Cutter</span>
+            <span class="text-[10px] font-mono text-studio-muted group-hover:text-white">LOAD →</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Working Product Name -->
+      <div>
+        <label class="block text-[11px] font-mono uppercase text-studio-alum mb-1">Working Code / Product Name</label>
+        <input id="productNameInput" type="text" placeholder="e.g. THERM.IX Modular Handheld Imager" class="w-full rounded-xl bg-studio-bg border border-studio-border focus:border-studio-orange focus:outline-none px-3 py-2 text-xs font-mono text-white" />
+      </div>
+
+      <!-- Raw Product Brief -->
+      <div>
+        <label class="block text-[11px] font-mono uppercase text-studio-alum mb-1">Short Product Brief / Problem Statement</label>
+        <textarea id="productBriefInput" rows="4" placeholder="Paste a raw client brief, functional idea, or pain points to fix..." class="w-full rounded-xl bg-studio-bg border border-studio-border focus:border-studio-orange focus:outline-none px-3 py-2 text-xs text-white leading-relaxed"></textarea>
+      </div>
+
+      <!-- Reference Product Link -->
+      <div>
+        <label class="block text-[11px] font-mono uppercase text-studio-alum mb-1">Reference Product Link / Competitor URL <span class="text-studio-muted">(Optional)</span></label>
+        <input id="referenceUrlInput" type="url" placeholder="https://example.com/reference-product" class="w-full rounded-xl bg-studio-bg border border-studio-border focus:border-studio-orange focus:outline-none px-3 py-2 text-xs font-mono text-white" />
+      </div>
+
+      <!-- Target Market / Compliance -->
+      <div>
+        <label class="block text-[11px] font-mono uppercase text-studio-alum mb-1">Target Market &amp; Compliance Scope</label>
+        <select id="complianceRegionInput" class="w-full rounded-xl bg-studio-bg border border-studio-border focus:border-studio-orange focus:outline-none px-3 py-2 text-xs font-mono text-white">
+          <option value="Global (CE, FCC, UL, India BIS, RoHS)">Global (CE, FCC, UL, India BIS, RoHS)</option>
+          <option value="North America (FCC, UL, ETL)">North America (FCC, UL, ETL)</option>
+          <option value="European Union (CE, RoHS, WEEE, REACH)">European Union (CE, RoHS, WEEE, REACH)</option>
+          <option value="India & APAC (BIS CRS, WPC, PSE, CCC)">India &amp; APAC (BIS CRS, WPC, PSE, CCC)</option>
+          <option value="Medical / Food Contact (ISO 13485, FDA, NSF)">Medical / Food Contact (ISO 13485, FDA, NSF)</option>
+        </select>
+      </div>
+
+      <!-- Reference Photo Upload (Multimodal Gemini Vision) -->
+      <div>
+        <label class="block text-[11px] font-mono uppercase text-studio-alum mb-1">Reference Product Photo / Sketch <span class="text-studio-muted">(Multimodal Vision)</span></label>
+        <label class="flex flex-col items-center justify-center w-full h-28 rounded-xl border-2 border-dashed border-studio-border hover:border-studio-orange bg-studio-bg/70 cursor-pointer transition p-2 text-center">
+          <input id="imageFileInput" type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event)" />
+          <div id="uploadPlaceholder" class="space-y-1">
+            <i class="fa-solid fa-camera-retro text-studio-orange text-lg"></i>
+            <p class="text-[11px] font-mono text-studio-alum">Drop or Click to Upload Product Image</p>
+            <p class="text-[10px] text-studio-muted">Gemini Vision performs visual &amp; mechanical teardown</p>
+          </div>
+          <div id="uploadPreviewWrap" class="hidden relative w-full h-full flex items-center justify-center">
+            <img id="uploadPreviewImg" alt="Uploaded Product Reference" class="max-h-24 rounded-lg object-contain" />
+            <button type="button" onclick="clearUploadedImage(event)" class="absolute top-0 right-0 bg-red-600 text-white rounded-lg px-2 py-0.5 text-[10px] font-mono">Remove</button>
+          </div>
+        </label>
+      </div>
+
+      <!-- Primary Run Pipeline Button -->
+      <button id="runPipelineBtn" onclick="runIDPipeline()" class="w-full py-3 px-4 rounded-xl bg-studio-orange hover:bg-studio-orangeHover text-white font-mono font-bold text-xs uppercase tracking-wider shadow-lg shadow-studio-orange/25 flex items-center justify-center gap-2 transition">
+        <i id="runBtnIcon" class="fa-solid fa-microchip"></i>
+        <span id="runBtnText">Generate Complete ID Workflow + 50 Sketches</span>
+      </button>
+
+      <!-- Progress Indicator -->
+      <div id="pipelineProgressWrap" class="hidden space-y-1.5 pt-1">
+        <div class="flex items-center justify-between text-[10px] font-mono text-studio-cyan">
+          <span id="pipelineStageText">Deconstructing brief &amp; ergonomics...</span>
+          <span id="pipelinePctText">25%</span>
+        </div>
+        <div class="w-full h-1.5 bg-studio-bg rounded-full overflow-hidden">
+          <div id="pipelineProgressBar" class="h-full bg-studio-orange transition-all duration-300" style="width: 25%"></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ============================================================= -->
+    <!-- RIGHT OUTPUT WORKBENCH (8 COLS)                               -->
+    <!-- ============================================================= -->
+    <section class="lg:col-span-8 space-y-6">
+
+      <!-- Project Title & Step Filter Tabs -->
+      <div class="bg-studio-panel border border-studio-border rounded-2xl p-4 sm:p-5 shadow-xl space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <span class="text-[10px] font-mono uppercase text-studio-cyan font-semibold">ACTIVE INDUSTRIAL DESIGN DOSSIER</span>
+            <h2 id="activeProjectTitle" class="text-xl sm:text-2xl font-extrabold text-white tracking-tight mt-0.5">THERM.IX // IP65 Modular Handheld Thermal Camera</h2>
+            <p id="activeProjectSummary" class="text-xs text-studio-muted mt-1 leading-relaxed">Rugged modular handheld thermal diagnostic imager with hot-swappable Germanium optics, 35° anti-glare OLED sightline, and gloved thumb-wheel focus.</p>
+          </div>
+        </div>
+
+        <!-- Step Navigation Filter Pills -->
+        <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-studio-border">
+          <button onclick="setStepView('all')" data-tab="all" class="step-tab px-3 py-1.5 rounded-xl font-mono text-xs font-semibold bg-studio-orange text-white transition">
+            ALL STEPS (1–5)
+          </button>
+          <button onclick="setStepView('step1')" data-tab="step1" class="step-tab px-3 py-1.5 rounded-xl font-mono text-xs text-studio-muted hover:text-white transition">
+            1. DECONSTRUCT
+          </button>
+          <button onclick="setStepView('step2')" data-tab="step2" class="step-tab px-3 py-1.5 rounded-xl font-mono text-xs text-studio-muted hover:text-white transition">
+            2. RESEARCH &amp; ERGO
+          </button>
+          <button onclick="setStepView('step3')" data-tab="step3" class="step-tab px-3 py-1.5 rounded-xl font-mono text-xs text-studio-muted hover:text-white transition">
+            3. PDS SPEC
+          </button>
+          <button onclick="setStepView('step4')" data-tab="step4" class="step-tab px-3 py-1.5 rounded-xl font-mono text-xs text-studio-muted hover:text-white transition flex items-center gap-1.5">
+            <span>4. IDEATION (5 FRAMES × 10)</span>
+            <span class="px-1.5 py-0.5 rounded bg-studio-orange/20 text-studio-orange text-[10px] font-bold">50</span>
+          </button>
+          <button onclick="setStepView('step5')" data-tab="step5" class="step-tab px-3 py-1.5 rounded-xl font-mono text-xs text-studio-muted hover:text-white transition">
+            5. 3D MOCKUP &amp; CAD
+          </button>
+        </div>
+      </div>
+
+      <!-- ========================================================= -->
+      <!-- STEP 1: DECONSTRUCT THE BRIEF, LINK, OR IMAGE             -->
+      <!-- ========================================================= -->
+      <article id="section-step1" class="step-section bg-studio-panel border border-studio-border rounded-2xl p-5 lg:p-6 shadow-xl space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-studio-border pb-4">
+          <div>
+            <span class="text-[11px] font-mono uppercase text-studio-orange font-semibold">STEP 01 // BRIEF, LINK &amp; VISUAL TEARDOWN</span>
+            <h2 class="text-lg font-bold text-white mt-0.5">Deconstruct Constraints, Tooling Tier &amp; IP Compliance</h2>
+          </div>
+          <span class="text-[11px] font-mono text-studio-muted bg-studio-card px-2.5 py-1 rounded-lg border border-studio-border">Lock Constraints Before Sketching</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-studio-card border border-studio-border rounded-xl p-4 space-y-2">
+            <h3 class="text-xs font-mono uppercase text-studio-cyan font-semibold flex items-center gap-2">
+              <i class="fa-solid fa-screwdriver-wrench"></i> Visual &amp; Functional Teardown Audit
+            </h3>
+            <p id="s1Teardown" class="text-xs text-slate-200 leading-relaxed"></p>
+          </div>
+          <div class="bg-studio-card border border-studio-border rounded-xl p-4 space-y-2">
+            <h3 class="text-xs font-mono uppercase text-studio-orange font-semibold flex items-center gap-2">
+              <i class="fa-solid fa-wand-magic-sparkles"></i> Aesthetic &amp; Functional Differentiation
+            </h3>
+            <ul id="s1Differentiation" class="space-y-1.5 text-xs text-slate-200"></ul>
+          </div>
+        </div>
+
+        <!-- Commercial & Manufacturing Constraints Grid -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="bg-studio-bg border border-studio-border rounded-xl p-3">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-mono uppercase text-studio-muted">Retail Target</span>
+              <span id="s1RetailBadge" class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-studio-cyan/15 text-studio-cyan">AI Est.</span>
+            </div>
+            <div id="s1RetailVal" class="text-sm font-mono font-bold text-white mt-1">$349 USD</div>
+          </div>
+          <div class="bg-studio-bg border border-studio-border rounded-xl p-3">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-mono uppercase text-studio-muted">Annual Volume</span>
+              <span id="s1VolBadge" class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-studio-cyan/15 text-studio-cyan">AI Est.</span>
+            </div>
+            <div id="s1VolumeVal" class="text-xs font-mono font-bold text-white mt-1">30,000 units/yr</div>
+          </div>
+          <div class="bg-studio-bg border border-studio-border rounded-xl p-3">
+            <span class="text-[10px] font-mono uppercase text-studio-muted">Target Landed BOM</span>
+            <div id="s1BomVal" class="text-sm font-mono font-bold text-studio-green mt-1">$84.50 USD</div>
+          </div>
+          <div class="bg-studio-bg border border-studio-border rounded-xl p-3">
+            <span class="text-[10px] font-mono uppercase text-studio-muted">Dev Timeline</span>
+            <div id="s1TimelineVal" class="text-xs font-mono font-bold text-white mt-1">24 Weeks → T1</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-studio-card/70 border border-studio-border rounded-xl p-4">
+            <h4 class="text-[11px] font-mono uppercase text-studio-alum font-semibold mb-1.5">Recommended Tooling Architecture</h4>
+            <p id="s1Tooling" class="text-xs text-studio-muted leading-relaxed"></p>
+          </div>
+          <div class="bg-studio-card/70 border border-studio-border rounded-xl p-4">
+            <h4 class="text-[11px] font-mono uppercase text-studio-alum font-semibold mb-1.5">IP / Patent &amp; Regulatory Strategy</h4>
+            <p id="s1IpNotes" class="text-xs text-studio-muted leading-relaxed mb-2.5"></p>
+            <div id="s1ComplianceBadges" class="flex flex-wrap gap-1.5"></div>
+          </div>
+        </div>
+      </article>
+
+      <!-- ========================================================= -->
+      <!-- STEP 2: CONDUCT MARKET, USER, AND ERGONOMIC RESEARCH      -->
+      <!-- ========================================================= -->
+      <article id="section-step2" class="step-section bg-studio-panel border border-studio-border rounded-2xl p-5 lg:p-6 shadow-xl space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-studio-border pb-4">
+          <div>
+            <span class="text-[11px] font-mono uppercase text-studio-orange font-semibold">STEP 02 // MARKET, HUMAN FACTORS &amp; LIFECYCLE</span>
+            <h2 class="text-lg font-bold text-white mt-0.5">Competitor Teardowns, 5th–95th Percentile Ergonomics &amp; Lifecycle</h2>
+          </div>
+        </div>
+
+        <div>
+          <h3 class="font-mono text-xs uppercase text-studio-alum font-semibold mb-2.5 flex items-center gap-2">
+            <i class="fa-solid fa-scale-balanced text-studio-orange"></i> Competitor Benchmarking &amp; 1-Star Failure Audit
+          </h3>
+          <div id="s2CompetitorsGrid" class="grid grid-cols-1 md:grid-cols-3 gap-3.5"></div>
+        </div>
+
+        <div>
+          <h3 class="font-mono text-xs uppercase text-studio-alum font-semibold mb-2.5 flex items-center gap-2">
+            <i class="fa-solid fa-hand-sparkles text-studio-cyan"></i> Anthropometrics &amp; Touchpoint Mapping (5th–95th Percentile)
+          </h3>
+          <div id="s2ErgonomicsGrid" class="grid grid-cols-1 md:grid-cols-3 gap-3.5"></div>
+        </div>
+
+        <div>
+          <h3 class="font-mono text-xs uppercase text-studio-alum font-semibold mb-2.5 flex items-center gap-2">
+            <i class="fa-solid fa-arrows-spin text-studio-green"></i> End-to-End Product Lifecycle Mapping
+          </h3>
+          <div id="s2LifecycleGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        </div>
+      </article>
+
+      <!-- ========================================================= -->
+      <!-- STEP 3: WRITE THE PRODUCT DESIGN SPECIFICATION (PDS)      -->
+      <!-- ========================================================= -->
+      <article id="section-step3" class="step-section bg-studio-panel border border-studio-border rounded-2xl p-5 lg:p-6 shadow-xl space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-studio-border pb-4">
+          <div>
+            <span class="text-[11px] font-mono uppercase text-studio-orange font-semibold">STEP 03 // PRODUCT DESIGN SPECIFICATION (PDS)</span>
+            <h2 class="text-lg font-bold text-white mt-0.5">Physical Envelope, Internal "Guts" Package, Durability &amp; CMF</h2>
+          </div>
+        </div>
+
+        <!-- Envelope & Durability Banner -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div class="lg:col-span-5 bg-studio-card border border-studio-border rounded-xl p-4 flex flex-col justify-between">
+            <div>
+              <span class="text-[10px] font-mono uppercase text-studio-cyan font-bold">TARGET PHYSICAL ENVELOPE (L × W × H)</span>
+              <div id="s3EnvelopeDims" class="text-xl font-mono font-extrabold text-white mt-1">74 × 52 × 168 mm</div>
+              <div id="s3WeightText" class="text-xs font-mono text-studio-orange mt-0.5">Target Mass: 385 g</div>
+              <p id="s3EnvelopeNote" class="text-xs text-studio-muted mt-2 leading-relaxed"></p>
+            </div>
+          </div>
+          <div id="s3DurabilityGrid" class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </div>
+
+        <!-- Internal Package ("The Guts") -->
+        <div>
+          <h3 class="font-mono text-xs uppercase text-studio-alum font-semibold mb-2.5 flex items-center gap-2">
+            <i class="fa-solid fa-microchip text-studio-orange"></i> Internal Sub-Assemblies ("The Guts" Keep-Out Zones)
+          </h3>
+          <div id="s3GutsList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+        </div>
+
+        <!-- CMF Table -->
+        <div>
+          <h3 class="font-mono text-xs uppercase text-studio-alum font-semibold mb-2.5 flex items-center gap-2">
+            <i class="fa-solid fa-swatchbook text-studio-cyan"></i> Color, Material &amp; Finish (CMF) + Sustainability Callouts
+          </h3>
+          <div id="s3CmfGrid" class="grid grid-cols-1 md:grid-cols-3 gap-3.5"></div>
+        </div>
+      </article>
+
+      <!-- ========================================================= -->
+      <!-- STEP 4: 5-FRAME × 10+ SKETCHES IDEATION SKETCHBOOK STUDIO -->
+      <!-- ========================================================= -->
+      <article id="section-step4" class="step-section bg-studio-panel border border-studio-border rounded-2xl p-5 lg:p-6 shadow-xl space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-studio-border pb-4">
+          <div>
+            <span class="text-[11px] font-mono uppercase text-studio-orange font-semibold">STEP 04 // 5-FRAME × 10+ THUMBNAIL IDEATION STUDIO (50 SKETCHES)</span>
+            <h2 class="text-lg font-bold text-white mt-0.5">5-Frame Industrial Design Sketchbook, Down-Selection &amp; Orthographic CAD</h2>
+          </div>
+          <div id="s4MoodTags" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <!-- 5-FRAME × 10 SKETCHES INTERACTIVE SKETCHBOOK WORKBENCH -->
+        <div class="bg-studio-card border border-studio-border rounded-2xl p-4 lg:p-5 space-y-4">
+          <!-- Sketchbook Control Header: Global Style Switcher -->
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-studio-border">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded bg-studio-orange/20 border border-studio-orange/40 text-studio-orange font-mono text-[10px] font-bold">5 FRAMES × 10 SKETCHES = 50 CONCEPTS</span>
+                <span class="text-[11px] font-mono text-studio-muted hidden sm:inline">Click any sketch to Zoom, Switch Medium, Annotate, or Export</span>
+              </div>
+              <h3 class="text-sm font-bold text-white mt-1">Hand-Drawn Pencil, Color Marker &amp; Digital Wacom Ideation Boards</h3>
+            </div>
+
+            <!-- Rendering Medium Switcher -->
+            <div class="flex flex-wrap items-center gap-1.5 bg-studio-bg p-1.5 rounded-xl border border-studio-border">
+              <span class="text-[10px] font-mono uppercase text-studio-muted px-2">MEDIUM:</span>
+              <button onclick="setGlobalSketchStyle('mixed')" data-style-btn="mixed" class="sketch-style-btn px-2.5 py-1 rounded-lg font-mono text-[11px] font-semibold bg-studio-orange text-white transition">
+                Mixed Studio Board
+              </button>
+              <button onclick="setGlobalSketchStyle('pencil')" data-style-btn="pencil" class="sketch-style-btn px-2.5 py-1 rounded-lg font-mono text-[11px] text-studio-muted hover:text-white transition">
+                <i class="fa-solid fa-pencil mr-1"></i>Hand Pencil
+              </button>
+              <button onclick="setGlobalSketchStyle('marker')" data-style-btn="marker" class="sketch-style-btn px-2.5 py-1 rounded-lg font-mono text-[11px] text-studio-muted hover:text-white transition">
+                <i class="fa-solid fa-highlighter mr-1"></i>Color Marker
+              </button>
+              <button onclick="setGlobalSketchStyle('digital')" data-style-btn="digital" class="sketch-style-btn px-2.5 py-1 rounded-lg font-mono text-[11px] text-studio-muted hover:text-white transition">
+                <i class="fa-solid fa-tablet-screen-button mr-1"></i>Digital Sketch
+              </button>
+            </div>
+          </div>
+
+          <!-- Dedicated Ideation Export Bar -->
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-studio-bg/90 border border-studio-border rounded-xl px-3.5 py-2.5">
+            <div class="flex items-center gap-2 text-[11px] font-mono text-studio-alum">
+              <i class="fa-solid fa-download text-studio-cyan"></i>
+              <span class="uppercase font-semibold">Ideation Pin-Up Exports:</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button onclick="exportCurrentIdeationFrame('jpeg')" class="px-2.5 py-1.5 rounded-lg bg-studio-card hover:bg-studio-border border border-studio-border text-[11px] font-mono text-white transition flex items-center gap-1.5">
+                <i class="fa-solid fa-image text-amber-400"></i><span>Current Frame (JPEG)</span>
+              </button>
+              <button onclick="exportCurrentIdeationFrame('png')" class="px-2.5 py-1.5 rounded-lg bg-studio-card hover:bg-studio-border border border-studio-border text-[11px] font-mono text-white transition flex items-center gap-1.5">
+                <i class="fa-solid fa-file-image text-studio-cyan"></i><span>Current Frame (PNG)</span>
+              </button>
+              <button onclick="exportAll5FramesBatchJpeg()" class="px-2.5 py-1.5 rounded-lg bg-studio-card hover:bg-studio-border border border-studio-border text-[11px] font-mono text-white transition flex items-center gap-1.5">
+                <i class="fa-solid fa-layer-group text-emerald-400"></i><span>All 5 Frames (Batch JPEGs)</span>
+              </button>
+              <button onclick="export5FrameSketchbookPDF()" class="px-3 py-1.5 rounded-lg bg-studio-orange hover:bg-studio-orangeHover text-[11px] font-mono font-semibold text-white transition flex items-center gap-1.5 shadow">
+                <i class="fa-solid fa-file-pdf"></i><span>5-Frame Sketchbook (PDF)</span>
+              </button>
+              <button onclick="shuffleIdeationSeed()" class="px-2.5 py-1.5 rounded-lg bg-studio-panel hover:bg-studio-border border border-studio-border text-[11px] font-mono text-studio-cyan transition flex items-center gap-1" title="Regenerate stroke & proportion variations across all 50 sketches">
+                <i class="fa-solid fa-shuffle"></i><span>Re-Ideate</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 5 Ideation Frame Selector Tabs + View All 5 Frames Toggle -->
+          <div class="flex flex-wrap items-center gap-1.5" id="ideationFrameTabs">
+            <button onclick="selectIdeationFrame(0)" data-frame-tab="0" class="frame-tab-btn px-3 py-1.5 rounded-xl font-mono text-xs font-semibold bg-studio-orange text-white transition">
+              Frame 01 • Silhouette (10)
+            </button>
+            <button onclick="selectIdeationFrame(1)" data-frame-tab="1" class="frame-tab-btn px-3 py-1.5 rounded-xl font-mono text-xs bg-studio-bg border border-studio-border text-studio-muted hover:text-white transition">
+              Frame 02 • Ergonomics (10)
+            </button>
+            <button onclick="selectIdeationFrame(2)" data-frame-tab="2" class="frame-tab-btn px-3 py-1.5 rounded-xl font-mono text-xs bg-studio-bg border border-studio-border text-studio-muted hover:text-white transition">
+              Frame 03 • Mech &amp; Split (10)
+            </button>
+            <button onclick="selectIdeationFrame(3)" data-frame-tab="3" class="frame-tab-btn px-3 py-1.5 rounded-xl font-mono text-xs bg-studio-bg border border-studio-border text-studio-muted hover:text-white transition">
+              Frame 04 • CMF &amp; Detail (10)
+            </button>
+            <button onclick="selectIdeationFrame(4)" data-frame-tab="4" class="frame-tab-btn px-3 py-1.5 rounded-xl font-mono text-xs bg-studio-bg border border-studio-border text-studio-muted hover:text-white transition">
+              Frame 05 • Down-Select (10)
+            </button>
+            <button onclick="selectIdeationFrame('all')" data-frame-tab="all" class="frame-tab-btn px-3 py-1.5 rounded-xl font-mono text-xs bg-studio-bg border border-studio-cyan/40 text-studio-cyan hover:bg-studio-cyan/10 transition">
+              All 5 Frames (50 Sketches)
+            </button>
+          </div>
+
+          <!-- Dynamic Frames Render Container -->
+          <div id="ideationFramesMount" class="space-y-6"></div>
+        </div>
+
+        <!-- 3 Down-Selected Concept Directions -->
+        <div>
+          <h3 class="font-mono text-xs uppercase text-studio-alum font-semibold mb-2.5 flex items-center gap-2">
+            <i class="fa-solid fa-star text-studio-orange"></i>
+            Concept Down-Selection Matrix (Conservative • Balanced • Bold)
+          </h3>
+          <div id="s4ConceptsGrid" class="grid grid-cols-1 md:grid-cols-3 gap-3.5"></div>
+        </div>
+
+        <!-- Interactive 2D Orthographic Multi-View Technical Blueprint (SVG) -->
+        <div class="bg-studio-card border border-studio-border rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="text-[10px] font-mono uppercase text-studio-cyan font-bold">2D ORTHOGRAPHIC ENGINEERING PROJECTION</span>
+              <h3 class="text-sm font-bold text-white">Front, Right-Side &amp; Top View Millimeter Blueprint</h3>
+            </div>
+            <button onclick="downloadBlueprintSVG()" class="px-3 py-1.5 rounded-xl bg-studio-bg hover:bg-studio-border border border-studio-border text-xs font-mono text-studio-cyan flex items-center gap-1.5 transition">
+              <i class="fa-solid fa-download"></i><span>Export Vector .SVG</span>
+            </button>
+          </div>
+          <div id="orthoBlueprintContainer" class="blueprint-grid rounded-xl border border-studio-border p-3 overflow-x-auto"></div>
+        </div>
+
+        <!-- Photorealistic Concept Render Studio (Workers AI / Gemini / Studio KeyShot Synth) -->
+        <div class="bg-studio-card border border-studio-border rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="text-[10px] font-mono uppercase text-studio-orange font-bold">CONCEPT KEYSHOT RENDERING</span>
+              <h3 class="text-sm font-bold text-white">AI / Studio Photorealistic CMF Render Board</h3>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="generateConceptRender()" id="genRenderBtn" class="px-3 py-1.5 rounded-xl bg-studio-orange hover:bg-studio-orangeHover text-white text-xs font-mono font-semibold flex items-center gap-1.5 transition">
+                <i class="fa-solid fa-wand-sparkles"></i><span>Generate Studio Render</span>
+              </button>
+              <button onclick="downloadConceptRenderPNG()" class="px-3 py-1.5 rounded-xl bg-studio-bg hover:bg-studio-border border border-studio-border text-xs font-mono text-white transition">
+                <i class="fa-solid fa-download mr-1"></i>.PNG
+              </button>
+            </div>
+          </div>
+
+          <input id="renderPromptInput" type="text" class="w-full rounded-xl bg-studio-bg border border-studio-border focus:border-studio-orange focus:outline-none px-3 py-2 text-xs font-mono text-studio-alum" />
+
+          <div class="rounded-xl overflow-hidden border border-studio-border bg-studio-bg flex items-center justify-center min-h-[260px] relative">
+            <canvas id="conceptRenderCanvas" width="1100" height="540" class="w-full h-auto object-contain"></canvas>
+            <img id="conceptRenderAiImg" alt="AI Concept Render" class="hidden w-full max-h-[420px] object-contain" />
+          </div>
+        </div>
+      </article>
+
+      <!-- ========================================================= -->
+      <!-- STEP 5: BUILD ROUGH MOCKUPS & 3D PARAMETRIC CAD STUDIO    -->
+      <!-- ========================================================= -->
+      <article id="section-step5" class="step-section bg-studio-panel border border-studio-border rounded-2xl p-5 lg:p-6 shadow-xl space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-studio-border pb-4">
+          <div>
+            <span class="text-[11px] font-mono uppercase text-studio-orange font-semibold">STEP 05 // 3D STUDY MOCKUP, INTERNAL X-RAY &amp; STL/STEP CAD</span>
+            <h2 class="text-lg font-bold text-white mt-0.5">Interactive Parametric 3D Massing, Ergonomic Scale &amp; CAD Handover</h2>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button onclick="exportBinarySTL()" class="px-3 py-1.5 rounded-xl bg-studio-orange hover:bg-studio-orangeHover text-white font-mono text-xs font-semibold flex items-center gap-1.5 transition">
+              <i class="fa-solid fa-cubes"></i><span>Download .STL</span>
+            </button>
+            <button onclick="exportISO10303STEP()" class="px-3 py-1.5 rounded-xl bg-studio-cyan text-slate-950 hover:bg-sky-300 font-mono text-xs font-bold flex items-center gap-1.5 transition">
+              <i class="fa-solid fa-cube"></i><span>Download .STEP</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 3D Interactive Three.js Viewport -->
+        <div class="bg-studio-card border border-studio-border rounded-2xl p-4 space-y-4">
+          <div class="relative w-full h-[380px] sm:h-[430px] rounded-xl overflow-hidden border border-studio-border bg-[#080a0e]" id="threeViewportContainer">
+            <div class="absolute top-3 left-3 z-10 bg-black/70 backdrop-blur-sm border border-white/10 rounded-xl px-3 py-1.5 pointer-events-none">
+              <div id="hudDimsLabel" class="font-mono text-xs font-bold text-white">74 × 52 × 168 mm</div>
+              <div class="font-mono text-[10px] text-studio-cyan">Drag to Orbit • Scroll/Pinch to Zoom • Amber Sphere = CoG</div>
+            </div>
+            <div id="turntableRecBadge" class="hidden absolute top-3 right-3 z-10 bg-red-600/90 text-white font-mono text-[11px] font-bold px-3 py-1 rounded-full flex items-center gap-1.5 animate-pulse">
+              <span class="w-2 h-2 rounded-full bg-white"></span> REC 360° WEBM...
+            </div>
+          </div>
+
+          <!-- X-Ray / Exploded Assembly Slider -->
+          <div class="bg-studio-bg border border-studio-border rounded-xl p-3.5">
+            <div class="flex items-center justify-between text-xs font-mono mb-1.5">
+              <span class="text-studio-orange font-semibold"><i class="fa-solid fa-layer-group mr-1.5"></i>X-Ray Shell Transparency &amp; Clamshell Explode ("The Guts" Check)</span>
+              <span id="xrayPctLabel" class="text-studio-cyan">18%</span>
+            </div>
+            <input id="xraySlider" type="range" min="0" max="100" value="18" oninput="updateXrayExplode(this.value)" class="w-full accent-studio-orange cursor-pointer" />
+          </div>
+
+          <!-- Parametric Millimeter CAD Sliders -->
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 bg-studio-bg border border-studio-border rounded-xl p-3.5">
+            <div>
+              <div class="flex justify-between text-[10px] font-mono text-studio-muted mb-1">
+                <span>LENGTH (X)</span><span id="valParamL" class="text-white">74mm</span>
+              </div>
+              <input id="sliderParamL" type="range" min="30" max="260" value="74" oninput="onParametricSliderChange()" class="w-full accent-studio-orange" />
+            </div>
+            <div>
+              <div class="flex justify-between text-[10px] font-mono text-studio-muted mb-1">
+                <span>WIDTH (Z)</span><span id="valParamW" class="text-white">52mm</span>
+              </div>
+              <input id="sliderParamW" type="range" min="20" max="220" value="52" oninput="onParametricSliderChange()" class="w-full accent-studio-orange" />
+            </div>
+            <div>
+              <div class="flex justify-between text-[10px] font-mono text-studio-muted mb-1">
+                <span>HEIGHT (Y)</span><span id="valParamH" class="text-white">168mm</span>
+              </div>
+              <input id="sliderParamH" type="range" min="35" max="300" value="168" oninput="onParametricSliderChange()" class="w-full accent-studio-orange" />
+            </div>
+            <div>
+              <div class="flex justify-between text-[10px] font-mono text-studio-muted mb-1">
+                <span>FILLET R</span><span id="valParamR" class="text-white">10mm</span>
+              </div>
+              <input id="sliderParamR" type="range" min="2" max="28" value="10" oninput="onParametricSliderChange()" class="w-full accent-studio-cyan" />
+            </div>
+            <div class="col-span-2 sm:col-span-1">
+              <div class="flex justify-between text-[10px] font-mono text-studio-muted mb-1">
+                <span>PARTING %</span><span id="valParamSplit" class="text-white">22%</span>
+              </div>
+              <input id="sliderParamSplit" type="range" min="-35" max="35" value="22" oninput="onParametricSliderChange()" class="w-full accent-studio-cyan" />
+            </div>
+          </div>
+
+          <!-- Viewport Toggles Row -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="bg-studio-bg border border-studio-border rounded-xl px-3.5 py-2 flex items-center justify-between">
+              <label class="flex items-center gap-2 text-xs font-mono text-studio-alum cursor-pointer">
+                <input id="autoRotateToggle" type="checkbox" checked onchange="toggleAutoRotate(this.checked)" class="accent-studio-orange rounded" />
+                <span>Turntable Spin</span>
+              </label>
+              <button onclick="resetCameraView()" class="text-[11px] font-mono text-studio-muted hover:text-white underline">Reset</button>
+            </div>
+
+            <div class="bg-studio-bg border border-studio-border rounded-xl px-3.5 py-2 flex items-center justify-between">
+              <label class="flex items-center gap-2 text-xs font-mono text-studio-alum cursor-pointer">
+                <input id="wireframeToggle" type="checkbox" onchange="toggleWireframeGrid(this.checked)" class="accent-studio-orange rounded" />
+                <span>Wireframe Mesh</span>
+              </label>
+            </div>
+
+            <div class="bg-studio-bg border border-studio-border rounded-xl px-3.5 py-2 flex items-center justify-between">
+              <label class="flex items-center gap-2 text-xs font-mono text-studio-alum cursor-pointer">
+                <input id="handScaleToggle" type="checkbox" checked onchange="toggleHandScaleRef(this.checked)" class="accent-studio-cyan rounded" />
+                <span>175mm Palm Scale</span>
+              </label>
+            </div>
+
+            <div class="bg-studio-bg border border-studio-border rounded-xl px-3.5 py-2 flex items-center justify-between gap-2">
+              <span class="text-[11px] font-mono text-studio-muted">WALL:</span>
+              <select id="wallShellSelect" onchange="onParametricSliderChange()" class="bg-studio-card border border-studio-border rounded-lg px-2 py-1 text-xs font-mono text-white focus:outline-none">
+                <option value="1.8">1.8 mm (Thin)</option>
+                <option value="2.5" selected>2.5 mm (ABS/PC)</option>
+                <option value="3.2">3.2 mm (Rugged)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Physical Study Model & Validation Protocol Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-studio-card border border-studio-border rounded-xl p-4 space-y-2">
+            <h3 class="text-xs font-mono uppercase text-studio-orange font-semibold">Quick-and-Dirty Foam / FDM Study Model &amp; CoG Ballast</h3>
+            <p id="s5MockupMethod" class="text-xs text-slate-200 leading-relaxed"></p>
+            <div class="p-2.5 rounded-lg bg-studio-bg border border-studio-border text-[11px] font-mono text-studio-cyan" id="s5BallastNote"></div>
+          </div>
+          <div class="bg-studio-card border border-studio-border rounded-xl p-4 space-y-3">
+            <div>
+              <h3 class="text-xs font-mono uppercase text-studio-green font-semibold mb-1.5">Human Factors Validation Protocol</h3>
+              <ul id="s5ErgoTests" class="space-y-1 text-xs text-slate-200"></ul>
+            </div>
+            <div class="pt-2 border-t border-studio-border">
+              <h3 class="text-xs font-mono uppercase text-studio-cyan font-semibold mb-1.5">Internal Packaging &amp; Pinch Check</h3>
+              <ul id="s5PinchChecks" class="space-y-1 text-xs text-studio-muted"></ul>
+            </div>
+          </div>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <!-- =============================================================== -->
+  <!-- MODAL 1: GOOGLE GEMINI API & CLOUDFLARE WORKER CONFIG           -->
+  <!-- =============================================================== -->
+  <div id="apiConfigModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-studio-panel border border-studio-border rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-studio-border pb-3">
+        <div>
+          <span class="text-[10px] font-mono uppercase text-studio-orange font-bold">FREE AI CONNECTION</span>
+          <h3 class="text-base font-bold text-white">Google Gemini API &amp; Cloudflare Worker Config</h3>
+        </div>
+        <button onclick="closeApiModal()" class="w-8 h-8 rounded-lg bg-studio-card hover:bg-studio-border text-studio-muted hover:text-white flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Mode Selector -->
+      <div class="grid grid-cols-2 gap-2 bg-studio-bg p-1.5 rounded-xl border border-studio-border">
+        <button id="modeBtnDirect" onclick="setApiModeUI('direct')" class="py-2 px-3 rounded-lg font-mono text-xs font-semibold bg-studio-orange text-white transition">
+          Mode A: Direct Gemini Key
+        </button>
+        <button id="modeBtnWorker" onclick="setApiModeUI('worker')" class="py-2 px-3 rounded-lg font-mono text-xs text-studio-muted hover:text-white transition">
+          Mode B: Cloudflare Proxy
+        </button>
+      </div>
+
+      <div id="directKeyPanel" class="space-y-3">
+        <p class="text-xs text-studio-muted leading-relaxed">
+          Paste your free <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="text-studio-cyan underline">Google AI Studio Gemini API Key</a> (<code class="text-white">AIza...</code>). Stored only in your browser's <code class="text-white">localStorage</code>.
+        </p>
+        <div>
+          <label class="block text-[10px] font-mono uppercase text-studio-alum mb-1">Google Gemini API Key</label>
+          <input id="geminiKeyInput" type="password" placeholder="AIzaSy..." class="w-full rounded-xl bg-studio-bg border border-studio-border focus:border-studio-orange focus:outline-none px-3 py-2 text-xs font-mono text-white" />
+        </div>
+      </div>
+
+      <div id="workerProxyPanel" class="hidden space-y-3">
+        <p class="text-xs text-studio-muted leading-relaxed">
+          Production mode for Cloudflare Pages: calls <code class="text-studio-cyan">/api/gemini</code> and <code class="text-studio-cyan">/api/render-image</code> so your Gemini API key stays encrypted in Cloudflare Secrets.
+        </p>
+        <div>
+          <label class="block text-[10px] font-mono uppercase text-studio-alum mb-1">Worker Base URL (Leave blank for same Cloudflare Pages domain)</label>
+          <input id="workerUrlInput" type="text" placeholder="https://your-project.pages.dev" class="w-full rounded-xl bg-studio-bg border border-studio-border focus:border-studio-cyan focus:outline-none px-3 py-2 text-xs font-mono text-white" />
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-[10px] font-mono uppercase text-studio-alum mb-1">Gemini Model (Free Tier Compatible)</label>
+        <select id="geminiModelSelect" class="w-full rounded-xl bg-studio-bg border border-studio-border px-3 py-2 text-xs font-mono text-white">
+          <option value="gemini-2.5-flash">gemini-2.5-flash (Recommended • Fast + Multimodal Free Tier)</option>
+          <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+        </select>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2 border-t border-studio-border">
+        <button onclick="closeApiModal()" class="px-4 py-2 rounded-xl bg-studio-card hover:bg-studio-border text-xs font-mono text-studio-muted">Cancel</button>
+        <button onclick="saveApiConfiguration()" class="px-4 py-2 rounded-xl bg-studio-orange hover:bg-studio-orangeHover text-xs font-mono font-bold text-white">Save Configuration</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =============================================================== -->
+  <!-- MODAL 2: CLOUDFLARE PAGES + GOOGLE ANTIGRAVITY FREE DEPLOY GUIDE-->
+  <!-- =============================================================== -->
+  <div id="setupGuideModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-studio-panel border border-studio-border rounded-2xl max-w-3xl w-full max-h-[88vh] overflow-y-auto p-6 shadow-2xl space-y-5">
+      <div class="flex items-center justify-between border-b border-studio-border pb-3">
+        <div>
+          <span class="text-[10px] font-mono uppercase text-studio-cyan font-bold">$0 FREE HOSTING &amp; AI ARCHITECTURE</span>
+          <h3 class="text-base font-bold text-white">Cloudflare Pages + Google Gemini API + Google Antigravity Setup</h3>
+        </div>
+        <button onclick="closeSetupGuideModal()" class="w-8 h-8 rounded-lg bg-studio-card hover:bg-studio-border text-studio-muted hover:text-white flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="space-y-4 text-xs text-slate-200 leading-relaxed">
+        <div class="p-3.5 rounded-xl bg-studio-card border border-studio-border">
+          <h4 class="font-mono font-bold text-studio-orange mb-1">1. Open Project in Google Antigravity IDE</h4>
+          <p class="text-studio-muted">Create a folder <code class="text-white">id-flow-workbench/</code> in Google Antigravity and place this <code class="text-white">index.html</code> at the root. For serverless API key security + free Cloudflare Workers AI renders, add the two Pages Functions below:</p>
+        </div>
+
+        <!-- Worker File 1 -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-[11px] text-studio-cyan font-semibold">File 1: functions/api/gemini.js</span>
+            <button onclick="copyCodeBlock('cfGeminiWorkerCode')" class="px-2.5 py-1 rounded-lg bg-studio-card hover:bg-studio-border border border-studio-border font-mono text-[10px] text-white">Copy Code</button>
+          </div>
+          <pre id="cfGeminiWorkerCode" class="p-3 rounded-xl bg-studio-bg border border-studio-border font-mono text-[11px] text-emerald-300 overflow-x-auto">export async function onRequestPost(context) {
+  const apiKey = context.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    return new Response(JSON.stringify({ error: "Missing GEMINI_API_KEY secret" }), { status: 500 });
+  }
+  const body = await context.request.json();
+  const model = body.model || "gemini-2.5-flash";
+  const url = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + apiKey;
+  const resp = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body.payload)
+  });
+  const data = await resp.text();
+  return new Response(data, { headers: { "Content-Type": "application/json" } });
+}</pre>
+        </div>
+
+        <!-- Worker File 2 -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-[11px] text-studio-cyan font-semibold">File 2: functions/api/render-image.js (Free Cloudflare Workers AI Render)</span>
+            <button onclick="copyCodeBlock('cfImageWorkerCode')" class="px-2.5 py-1 rounded-lg bg-studio-card hover:bg-studio-border border border-studio-border font-mono text-[10px] text-white">Copy Code</button>
+          </div>
+          <pre id="cfImageWorkerCode" class="p-3 rounded-xl bg-studio-bg border border-studio-border font-mono text-[11px] text-sky-300 overflow-x-auto">export async function onRequestPost(context) {
+  const { prompt } = await context.request.json();
+  const result = await context.env.AI.run("@cf/black-forest-labs/flux-1-schnell", {
+    prompt: prompt,
+    num_steps: 4
+  });
+  return new Response(JSON.stringify(result), {
+    headers: { "Content-Type": "application/json" }
+  });
+}</pre>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-studio-card border border-studio-border space-y-1">
+          <h4 class="font-mono font-bold text-studio-green">2. Deploy Free on Cloudflare Pages</h4>
+          <p class="text-studio-muted">1) Push to GitHub from Google Antigravity or direct-upload to <strong>Cloudflare Dashboard → Workers &amp; Pages → Create Pages</strong>.<br/>2) Add Secret <code class="text-white">GEMINI_API_KEY</code> under <strong>Settings → Variables &amp; Secrets</strong>.<br/>3) Bind Workers AI variable <code class="text-white">AI</code> under <strong>Settings → Bindings → Workers AI</strong> (free tier).</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =============================================================== -->
+  <!-- MODAL 3: SKETCH ZOOM LIGHTBOX & INDIVIDUAL SKETCH EXPORTER      -->
+  <!-- =============================================================== -->
+  <div id="sketchLightboxModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-studio-panel border border-studio-border rounded-2xl max-w-4xl w-full p-5 lg:p-6 shadow-2xl space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-studio-border pb-3">
+        <div>
+          <span id="lbFrameTag" class="text-[10px] font-mono uppercase text-studio-orange font-bold">FRAME 01 // SKETCH #01</span>
+          <h3 id="lbSketchTitle" class="text-base font-bold text-white">Monolithic Slab Concept</h3>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="flex items-center gap-1 bg-studio-bg border border-studio-border rounded-xl p-1">
+            <button onclick="setLightboxSketchStyle('pencil')" id="lbBtnPencil" class="px-2.5 py-1 rounded-lg font-mono text-[11px] text-studio-muted hover:text-white transition">Hand Pencil</button>
+            <button onclick="setLightboxSketchStyle('marker')" id="lbBtnMarker" class="px-2.5 py-1 rounded-lg font-mono text-[11px] text-studio-muted hover:text-white transition">Color Marker</button>
+            <button onclick="setLightboxSketchStyle('digital')" id="lbBtnDigital" class="px-2.5 py-1 rounded-lg font-mono text-[11px] text-studio-muted hover:text-white transition">Digital</button>
+          </div>
+          <button onclick="closeSketchLightbox()" class="w-8 h-8 rounded-lg bg-studio-card hover:bg-studio-border text-studio-muted hover:text-white flex items-center justify-center">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="rounded-xl overflow-hidden border border-studio-border bg-studio-bg flex items-center justify-center p-2">
+        <canvas id="lightboxCanvas" width="1100" height="720" class="w-full max-h-[54vh] object-contain rounded-lg"></canvas>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+        <div class="md:col-span-7">
+          <label class="block text-[10px] font-mono uppercase text-studio-muted mb-1">Designer Sketch Callout / Annotation (Editable — Live Updates Canvas)</label>
+          <input id="lbNoteInput" type="text" oninput="updateLightboxAnnotation(this.value)" class="w-full rounded-xl bg-studio-bg border border-studio-border focus:border-studio-orange focus:outline-none px-3 py-2 text-xs font-mono text-white" />
+        </div>
+        <div class="md:col-span-5 flex flex-wrap justify-end gap-2">
+          <button onclick="downloadSingleLightboxSketch('png')" class="px-3 py-2 rounded-xl bg-studio-card hover:bg-studio-border border border-studio-border text-xs font-mono text-white transition">
+            <i class="fa-solid fa-file-image text-studio-cyan mr-1"></i>PNG
+          </button>
+          <button onclick="downloadSingleLightboxSketch('jpeg')" class="px-3 py-2 rounded-xl bg-studio-card hover:bg-studio-border border border-studio-border text-xs font-mono text-white transition">
+            <i class="fa-solid fa-image text-amber-400 mr-1"></i>JPEG
+          </button>
+          <button onclick="downloadSingleLightboxSketch('pdf')" class="px-3.5 py-2 rounded-xl bg-studio-orange hover:bg-studio-orangeHover text-xs font-mono font-semibold text-white transition shadow">
+            <i class="fa-solid fa-file-pdf mr-1"></i>Sketch PDF
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =============================================================== -->
+  <!-- APPLICATION JAVASCRIPT                                          -->
+  <!-- =============================================================== -->
+  <script>
+    const apiKey = "";
+
+    // Application State
+    const appState = {
+      apiMode: localStorage.getItem('idflow_api_mode') || 'direct',
+      userGeminiKey: localStorage.getItem('idflow_gemini_key') || '',
+      geminiModel: localStorage.getItem('idflow_gemini_model') || 'gemini-2.5-flash',
+      workerBaseUrl: localStorage.getItem('idflow_worker_base') || '',
+      uploadedImageBase64: null,
+      uploadedImageMime: null,
+      currentData: null,
+      parametric: {
+        length: 74,
+        width: 52,
+        height: 168,
+        bevel: 10,
+        partingPct: 22,
+        wallMm: 2.5
+      },
+      ideation: {
+        activeFrame: 0,
+        globalStyle: 'mixed',
+        frameStyles: {},
+        sketchOverrides: {},
+        seedOffset: 101,
+        lightboxTarget: { frameIdx: 0, sketchIdx: 0 }
+      }
+    };
+
+    // Sample Product Presets (Commercial fields optional)
+    const SAMPLE_PRESETS = [
+      {
+        name: "THERM.IX Modular Handheld Thermal Camera",
+        brief: "Design an IP65 rugged modular handheld thermal imaging camera for electrical inspectors, HVAC engineers, and building diagnostics. Needs hot-swappable macro/telephoto Germanium lens mount, angled 3.5-inch anti-glare OLED sightline, gloved trigger + thumb-wheel focus, and magnetic tripod/panel mount.",
+        url: "https://www.flir.com/browse/industrial/handheld-thermal-cameras/",
+        retailOptional: "",
+        volumeOptional: "",
+        region: "Global (CE, FCC, UL, India BIS, RoHS)"
+      },
+      {
+        name: "PRESS.30 Force-Calibrated Smart Espresso Tamper",
+        brief: "Design a precision USB-C rechargeable force-calibrated smart espresso tamper for specialty coffee bars. Must provide haptic click + subtle top LED halo at exact 15kg/20kg tamp force, self-leveling 58.5mm stainless lip, replaceable billet base, and zero coffee-ground ingress.",
+        url: "https://www.puqpress.com/",
+        retailOptional: "$149 USD",
+        volumeOptional: "20,000 units/yr",
+        region: "Global (CE, FCC, UL, India BIS, RoHS)"
+      },
+      {
+        name: "SONIC.40 Ergonomic Ultrasonic Craft Cutter",
+        brief: "Design a precision handheld 40kHz ultrasonic hobby & scale-model resin/carbon cutter with active piezo heat dissipation, slip-proof tri-lobe elastomer finger grip, capacitive touch dead-man safety sensor, OLED power indicator, and magnetic blade-guard dock.",
+        url: "https://www.weller-tools.com/",
+        retailOptional: "",
+        volumeOptional: "45,000 units/yr",
+        region: "Global (CE, FCC, UL, India BIS, RoHS)"
+      }
+    ];
+
+    // 5-Frame × 10 Sketches Catalog (50 Distinct Industrial Design Concept Archetypes)
+    const IDEATION_FRAME_DEFINITIONS = [
+      {
+        frameNumber: "01",
+        title: "Frame 01 // Silhouette & Form Factor Exploration",
+        subtitle: "10 rapid massing & proportion thumbnails testing primary volume architecture before locking CAD.",
+        defaultMediumCycle: ['pencil', 'pencil', 'marker', 'pencil', 'digital', 'pencil', 'marker', 'pencil', 'digital', 'marker'],
+        variants: [
+          { code: "F1-01", title: "Monolithic Chamfered Slab", note: "45° perimeter relief chamfer • clean extrude", geom: "monolith" },
+          { code: "F1-02", title: "Cantilevered Optical Head", note: "Forward overhang balances palm torque", geom: "cantilever" },
+          { code: "F1-03", title: "Organic Soft-Pebble Contour", note: "Continuous G2 curvature • zero sharp corners", geom: "pebble" },
+          { code: "F1-04", title: "Faceted Stealth Wedge", note: "Planar angular breaks • directional sightline", geom: "wedge" },
+          { code: "F1-05", title: "Offset Split-Body Architecture", note: "2mm shadow reveal separates upper/lower modules", geom: "split_body" },
+          { code: "F1-06", title: "Ergonomic Angled Pistol Grip", note: "18° natural wrist pitch • index trigger notch", geom: "pistol" },
+          { code: "F1-07", title: "Ultra-Slim Pocket Profile", note: "Flattened internal cell stack • pocketable", geom: "slim_slab" },
+          { code: "F1-08", title: "Rugged Exo-Frame Bumpers", note: "Corner TPU shock cages • 2m drop envelope", geom: "exo_cage" },
+          { code: "F1-09", title: "Modular Twist-Lock Stack", note: "Quick-swap lower battery/accessory bayonet", geom: "modular_stack" },
+          { code: "F1-10", title: "Tapered Conical Cylinder", note: "7° draft taper • self-centering holster fit", geom: "taper_cyl" }
+        ]
+      },
+      {
+        frameNumber: "02",
+        title: "Frame 02 // Ergonomics, Grip & Human Factors",
+        subtitle: "10 human-machine interaction studies validating 5th–95th percentile hand reach, posture, and sightlines.",
+        defaultMediumCycle: ['pencil', 'marker', 'pencil', 'digital', 'marker', 'pencil', 'marker', 'digital', 'pencil', 'marker'],
+        variants: [
+          { code: "F2-01", title: "5th–95th Palm Swell Contour", note: "R42mm dorsal arch supports prolonged hold", geom: "ergo_palm" },
+          { code: "F2-02", title: "Thumb-Wheel & Arc Reach Zone", note: "48mm thumb sweep arc • tactile knurl detents", geom: "ergo_thumb" },
+          { code: "F2-03", title: "35° Tilted Glare-Free Sightline", note: "Readable at chest height without wrist flexion", geom: "ergo_sight" },
+          { code: "F2-04", title: "Neutral 15° Wrist Alignment", note: "Eliminates ulnar deviation under repetitive load", geom: "ergo_wrist" },
+          { code: "F2-05", title: "Directional Micro-Rib Grip Zone", note: "1.2mm pitch LSR chevrons • wet/gloved traction", geom: "ergo_ribs" },
+          { code: "F2-06", title: "Ambidextrous Pinch Scallops", note: "Symmetric dual-side finger saddles for L/R users", geom: "ergo_pinch" },
+          { code: "F2-07", title: "Magnetic Desk Cradle vs Handheld", note: "Pogo-pin weighted dock • hands-free bench mode", geom: "ergo_dock" },
+          { code: "F2-08", title: "Gloved Index Guard & Detent", note: "Recessed 18mm aperture prevents false actuation", geom: "ergo_glove" },
+          { code: "F2-09", title: "Two-Finger Precision Pencil Hold", note: "Forward CoG balance near precision working tip", geom: "ergo_pencil_grip" },
+          { code: "F2-10", title: "Center-of-Gravity Palm Saddle", note: "CoG aligned directly over middle-finger fulcrum", geom: "ergo_cog" }
+        ]
+      },
+      {
+        frameNumber: "03",
+        title: "Frame 03 // Mechanical Architecture, Parting Lines & Details",
+        subtitle: "10 DFMA detail sketches resolving mold pull directions, split lines, gaskets, hatches, and fasteners.",
+        defaultMediumCycle: ['digital', 'pencil', 'pencil', 'digital', 'marker', 'pencil', 'digital', 'pencil', 'marker', 'digital'],
+        variants: [
+          { code: "F3-01", title: "Zero-Side-Action Parting Line", note: "Straight Z-pull clamshell • 2° textured draft", geom: "mech_parting" },
+          { code: "F3-02", title: "Exploded 3-Piece Shell Stack", note: "Chassis skeleton + front/rear cosmetic A-covers", geom: "mech_exploded" },
+          { code: "F3-03", title: "IP67 Gasketed USB-C & Cell Hatch", note: "Captive quarter-turn cam latch + radial O-ring", geom: "mech_hatch" },
+          { code: "F3-04", title: "Quarter-Turn CNC Bayonet Collar", note: "3-lug hard-anodized wave-spring locking ring", geom: "mech_bayonet" },
+          { code: "F3-05", title: "Laminar Thermal Louver Array", note: "Angled chevron vents block vertical drip ingress", geom: "mech_louvers" },
+          { code: "F3-06", title: "Internal Boss, Rib & Snap Section", note: "0.6x nominal wall ribs prevent Class-A sink marks", geom: "mech_section" },
+          { code: "F3-07", title: "1/4-20 Tripod & Carabiner Bail", note: "Stainless MIM insert molded into lower spine", geom: "mech_mount" },
+          { code: "F3-08", title: "Tongue-and-Groove Silicone Seal", note: "1.4mm LSR cord at 28% compression crush stop", geom: "mech_gasket" },
+          { code: "F3-09", title: "PCB Datum & Floating Light-Pipe", note: "3-2-1 locating pins + bleed-isolated PMMA pipe", geom: "mech_pcb" },
+          { code: "F3-10", title: "Hidden Fastener Under Foot Pad", note: "4x Torx T8 machine screws in brass heat-stakes", geom: "mech_fastener" }
+        ]
+      },
+      {
+        frameNumber: "04",
+        title: "Frame 04 // CMF, Surface Tension & Colorway Studies",
+        subtitle: "10 material breakup, texture contrast, anodized chamfer, and industrial colorway explorations.",
+        defaultMediumCycle: ['marker', 'marker', 'digital', 'marker', 'marker', 'digital', 'marker', 'pencil', 'marker', 'digital'],
+        variants: [
+          { code: "F4-01", title: "Bead-Blast Anodized + Matte PC", note: "6061-T6 RAL 7021 shell + VDI-27 polymer core", geom: "cmf_anodized" },
+          { code: "F4-02", title: "Diamond-Cut Specular Chamfer", note: "0.8mm bright CNC edge highlight frames HMI glass", geom: "cmf_chamfer" },
+          { code: "F4-03", title: "Precision Knurled Rotary Crown", note: "Straight-flute 0.5mm pitch anodized orange dial", geom: "cmf_knurl" },
+          { code: "F4-04", title: "2-Shot LSR Elastomer Overmold", note: "55-ShoreA charcoal grip bonded to PA66-GF30", geom: "cmf_overmold" },
+          { code: "F4-05", title: "Smoked Translucent Tech Window", note: "Tinted polycarbonate reveals internal copper core", geom: "cmf_translucent" },
+          { code: "F4-06", title: "VDI-30 Matte vs Piano Gloss Bezel", note: "High-contrast surface tension without extra paint", geom: "cmf_contrast" },
+          { code: "F4-07", title: "Braun / Rams Warm Grey Heritage", note: "Light pebble grey body + safety orange key", geom: "cmf_heritage" },
+          { code: "F4-08", title: "High-Vis Field Safety Yellow/Black", note: "ANSI jobsite visibility + scuff-hiding bumper", geom: "cmf_hivis" },
+          { code: "F4-09", title: "Raw Brushed Stainless & Ceramic", note: "Medical/food-safe uncoated cleanability", geom: "cmf_raw" },
+          { code: "F4-10", title: "Recycled Speckled PCR Terrazzo", note: "85% post-consumer flake resin • zero VOC finish", geom: "cmf_pcr" }
+        ]
+      },
+      {
+        frameNumber: "05",
+        title: "Frame 05 // Down-Selected Concepts & Orthographic Callouts",
+        subtitle: "10 refined presentation vignettes & orthographic views across Conservative, Balanced, and Bold directions.",
+        defaultMediumCycle: ['marker', 'digital', 'pencil', 'marker', 'digital', 'digital', 'marker', 'pencil', 'digital', 'marker'],
+        variants: [
+          { code: "F5-01", title: "Concept A (Conservative) • Hero 3/4", note: "Low tooling risk • 2-part straight-pull enclosure", geom: "hero_cons" },
+          { code: "F5-02", title: "Concept A • Front & Side Ortho", note: "Clean parting datum • off-the-shelf IP67 port", geom: "ortho_cons" },
+          { code: "F5-03", title: "Concept B (Balanced) • Hero 3/4", note: "SELECTED • Tri-facet grip + CNC locking collar", geom: "hero_bal" },
+          { code: "F5-04", title: "Concept B • 3-View Dimensioned", note: "Envelope locked to PDS millimeter targets", geom: "ortho_bal" },
+          { code: "F5-05", title: "Concept B • HMI & Top Crown Detail", note: "Flush tempered glass + recessed tactile trigger", geom: "detail_hmi" },
+          { code: "F5-06", title: "Concept C (Bold) • Hero 3/4", note: "Modular exo-spine + quick-swap power magazine", geom: "hero_bold" },
+          { code: "F5-07", title: "Concept C • Modular Dock Ortho", note: "Magnetic wall/desk charging ecosystem", geom: "ortho_bold" },
+          { code: "F5-08", title: "Internal Cutaway Ghost Section", note: "PCB + Li-Ion + Sensor stack thermal clearance", geom: "cutaway_ghost" },
+          { code: "F5-09", title: "In-Context Hand Usage Vignette", note: "Single-handed thumb actuation & sightline check", geom: "vignette_hand" },
+          { code: "F5-10", title: "Final Sign-Off Presentation Hero", note: "Production-intent surfacing, shadow gap & CMF", geom: "hero_final" }
+        ]
+      }
+    ];
+
+    // Default Loaded Complete Industrial Design Project
+    const DEFAULT_PROJECT_DATA = {
+      productTitle: "THERM.IX // IP65 Modular Handheld Thermal Camera",
+      shortSummary: "Rugged modular handheld thermal diagnostic imager with hot-swappable Germanium optics, 35° anti-glare OLED sightline, and gloved thumb-wheel focus.",
+      step1: {
+        teardownSummary: "Legacy handheld thermal cameras use bulky top-heavy pistol housings with laggy resistive screens, proprietary battery cradles, and brittle ultrasonic-welded ABS seams that crack on 1.5m jobsite drops onto concrete.",
+        differentiationPoints: [
+          "Compact balanced tri-lobe vertical grip lowers Center-of-Gravity into the palm web, reducing wrist torque by 38%.",
+          "CNC-machined 6061-T6 quarter-turn bayonet mount accepts standard, macro PCB, and telephoto Germanium lens cores.",
+          "35° tilted optically bonded 3.5-inch OLED display eliminates overhead fluorescent glare inside electrical panels.",
+          "Field-replaceable dual-21700 Li-Ion pack with IP65 USB-C PD 30W fast charging and 1/4-20 stainless tripod spine."
+        ],
+        estimatedRetailPrice: "$349 USD",
+        retailIsEstimated: true,
+        estimatedAnnualVolume: "30,000 units/yr (Multi-Cavity Hard Tooling)",
+        volumeIsEstimated: true,
+        targetBom: "$84.50 USD landed",
+        timeline: "24 Weeks (Concept → T1 Off-Tool)",
+        toolingRecommendation: "2-cavity H13 hardened steel molds for PC/ABS-GF15 chassis + 2-shot LSR 55-ShoreA overmold grip; 4-axis CNC 6061-T6 anodized lens bayonet ring.",
+        ipAndPatentNotes: "Avoid patented dual-spectrum MSX edge-fusion algorithms on-device by utilizing open radiometric isotherm overlay contours and modular magnetic accessory pins.",
+        complianceBadges: ["IP65 Dust/Jet-Proof", "CE / RoHS", "FCC Part 15B", "UL 61010-1 Safety", "India BIS CRS", "MIL-STD-810G 2m Drop"]
+      },
+      step2: {
+        competitors: [
+          {
+            name: "FLIR E5 Pro",
+            dimsWeight: "244×95×140 mm • 575 g",
+            failurePoint: "Top-heavy pistol nose tips forward on flat benches; fixed focus blurs close-up PCB shorts.",
+            teardownInsight: "Large empty internal air cavities; 18 discrete self-tapping screws across 4 shell halves."
+          },
+          {
+            name: "Seek Reveal Pro",
+            dimsWeight: "127×61×31 mm • 177 g",
+            failurePoint: "1-star reviews cite flat screen wrist strain & recessed micro-USB rubber flap tearing off.",
+            teardownInsight: "Compact monoblock PCB, but zero optical focus ring and small 2.4-inch low-nit LCD."
+          },
+          {
+            name: "UNI-T UTi260B",
+            dimsWeight: "236×75×86 mm • 490 g",
+            failurePoint: "Slow 12-sec boot, slippery hard-plastic trigger in oily gloves, non-serviceable battery.",
+            teardownInsight: "Heavy thick-walled ABS moldings (3.6mm+) causing cosmetic sink marks near bosses."
+          }
+        ],
+        ergonomics: [
+          {
+            zone: "Tri-Lobe Palm Grip",
+            spec: "52 × 44 mm Oval Cross-Section",
+            rationale: "Accommodates 5th-percentile female bare hand up to 95th-percentile insulated Class-0 electrical glove."
+          },
+          {
+            zone: "Thumb Focus Wheel & Trigger",
+            spec: "Knurled Rotary Encoder + 4.5N Snap Trigger",
+            rationale: "Allows single-handed manual focus + freeze-frame capture without shifting grip."
+          },
+          {
+            zone: "OLED Display Sightline",
+            spec: "35° Angled Anti-Reflective Gorilla Glass",
+            rationale: "Maintains perpendicular viewing angle whether probing floor conduits or overhead breaker buses."
+          }
+        ],
+        lifecycle: [
+          { stage: "01. Unboxing", detail: "Recycled EPP protective field case with calibration certificate, braided USB-C cable & wrist tether." },
+          { stage: "02. Setup", detail: "Twist-lock lens module, 45-min USB-C PD charge, 2-second instant-on radiometric boot." },
+          { stage: "03. Daily Use", detail: "Scan panels one-handed, dial thumb-wheel focus, pull index trigger to log radiometric JPEG + Wi-Fi sync." },
+          { stage: "04. Cleaning", detail: "Wipe housing with isopropyl alcohol; magnetic anodized cap protects Germanium AR lens coating." },
+          { stage: "05. Maintenance", detail: "Annual blackbody calibration check via open USB-C command protocol; swap O-ring on lens bayonet." },
+          { stage: "06. Repair / EoL", detail: "4× captive Torx T8 screws release battery sled and modular sensor core for RoHS/WEEE recycling." }
+        ]
+      },
+      step3: {
+        envelope_mm: { length: 74, width: 52, height: 168, cornerRadius: 10 },
+        targetWeightGrams: 385,
+        envelopeNote: "Angled head-over-grip monocoque: upper optical & 35° OLED head, mid knurled thumb wheel + trigger saddle, lower dual-21700 battery core with flat self-standing base.",
+        durability: [
+          { label: "Drop Survival", value: "2.0m onto industrial concrete (26 drops)" },
+          { label: "Ingress Rating", value: "IP65 (dust-tight + low-pressure water jets)" },
+          { label: "Operating Temp", value: "-15°C cold storage to +55°C boiler room" },
+          { label: "Chemical / ESD", value: "IPA solvent, hydraulic oil & ±8kV ESD" }
+        ],
+        internalGuts: [
+          { name: "384×288 VOx Microbolometer + Shutter", dims: "34 × 34 × 26 mm", note: "Shock-mounted on 40-ShoreA silicone grommets behind Germanium bayonet." },
+          { name: "Main Edge-ISP & Wi-Fi 6 Logic PCB", dims: "62 × 42 × 9 mm", note: "Graphite heat spreader couples FPGA to anodized aluminum lens collar." },
+          { name: "3.5-inch High-Bright OLED Display Assembly", dims: "78 × 54 × 4.2 mm", note: "Optically bonded to 1.1mm AR-coated cover glass on 35° bezel plane." },
+          { name: "2S 21700 Li-Ion Battery Sled (5000mAh)", dims: "44 × 23 × 74 mm", note: "Lower handle bay lowers CoG; gold spring contacts + NTC temp probe." }
+        ],
+        cmfSpecs: [
+          {
+            part: "Structural Chassis & Optical Head",
+            material: "PC/ABS + 15% Glass Fiber (Bayblend FR)",
+            colorHex: "#262B33",
+            finishCode: "RAL 7021 Dark Slate • VDI 27 Fine Matte",
+            sustainability: "Halogen-free flame retardant; 45% post-industrial recycled content."
+          },
+          {
+            part: "Tri-Lobe Grip & Drop Bumpers",
+            material: "TPE / LSR Overmold (55 Shore A)",
+            colorHex: "#14171C",
+            finishCode: "Pantone Black 6C • Mold-Tech MT-11030 Micro-Rib",
+            sustainability: "Mechanical interlock tabs allow clean shred separation at end-of-life."
+          },
+          {
+            part: "Lens Bayonet Collar & Focus Encoder",
+            material: "6061-T6 CNC Billet Aluminum",
+            colorHex: "#F97316",
+            finishCode: "Pantone 1585C • Bead-Blast Type-III Anodize",
+            sustainability: "80% recycled aluminum billet; acts as passive thermal heatsink."
+          }
+        ]
+      },
+      step4: {
+        moodKeywords: ["Fluke Ruggedness", "Leica Optical Precision", "Teenage Engineering Chamfers", "High-Contrast Telemetry", "Gloved Tactility"],
+        concepts: [
+          {
+            tier: "01 // CONSERVATIVE / EVOLUTIONARY",
+            title: "Compact Vertical Inspector",
+            description: "Streamlined pocketable candy-bar housing with fixed flush Germanium lens, rear flat 3.2-inch display, and simple 2-piece clamshell mold.",
+            callouts: ["Zero mold slide actions", "Integrated TPE perimeter bumper", "3 dome-switch membrane keys"]
+          },
+          {
+            tier: "02 // BALANCED (SELECTED DIRECTION)",
+            title: "35° Cantilevered Bayonet Monolith",
+            description: "Ergonomic tri-lobe vertical grip topped by a 35° angled OLED visor and CNC orange bayonet collar for hot-swappable thermal optics.",
+            callouts: ["Self-standing flat magnetic base", "Thumb-wheel manual focus encoder", "Hot-swap macro/tele lens mount"]
+          },
+          {
+            tier: "03 // BOLD / FUTURE-FORWARD",
+            title: "Split Wireless Optic Puck + Visor",
+            description: "Detachable magnetic wireless thermal camera puck snaps off the handheld OLED controller to stick inside live high-voltage cabinets remotely.",
+            callouts: ["Magnetic remote inspection puck", "Ultra-low-latency 60Hz Wi-Fi link", "Dual-pogo self-charging dock"]
+          }
+        ],
+        ideationFrames: [],
+        imagePrompt: "Industrial design studio product photograph of a rugged modular handheld thermal camera, dark slate matte polymer body with ribbed black elastomer grip, precision anodized safety-orange CNC aluminum lens bayonet ring and knurled thumb wheel, 35-degree angled OLED thermal display, softbox keyshot lighting on dark architectural concrete, 85mm macro lens"
+      },
+      step5: {
+        mockupMethod: "Export the millimeter .STL below and FDM print at 15% gyroid infill (PLA-CF, 0.2mm layers) to validate the 35° screen tilt angle and thumb-wheel reach before cutting steel.",
+        ballastNote: "Insert 2× dead 21700 cells (138g) in lower handle + 65g steel nut behind lens mount to replicate exact 385g balance.",
+        ergoValidationTests: [
+          "Bare-hand vs Class-0 insulated electrical glove trigger & focus-wheel actuation test.",
+          "Self-standing flat base stability check on 10° vibrating HVAC ducting.",
+          "Overhead breaker panel vs floor-level conduit OLED viewing angle verification."
+        ],
+        internalPinchChecks: [
+          "Verify MIPI-CSI flex ribbon bend radius (>= 3.0 mm) across 35° display neck.",
+          "Confirm >= 2.5 mm shock clearance around floating VOx microbolometer shutter.",
+          "Check waterproof USB-C gasket compression before bottom Torx bosses seat."
+        ],
+        formArchetype: "rounded_box",
+        cmfColors: {
+          primaryHex: "#262B33",
+          secondaryHex: "#14171C",
+          accentHex: "#F97316",
+          finishType: "anodized_matte"
+        },
+        internalParts3D: [
+          { name: "VOx Thermal Sensor Core", w: 32, h: 30, d: 26, yOffset: 52, color: "#F97316" },
+          { name: "Edge-ISP Logic PCB", w: 40, h: 56, d: 10, yOffset: 8, color: "#10B981" },
+          { name: "Dual 21700 Battery Sled", w: 38, h: 66, d: 22, yOffset: -44, color: "#38BDF8" }
+        ]
+      }
+    };
+
+    // =========================================================================
+    // UTILITY HELPERS
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function sanitizeHex(hex) {
+      if (typeof hex === 'string' && /^#[0-9A-Fa-f]{6}$/.test(hex.trim())) {
+        return hex.trim();
+      }
+      return '#F97316';
+    }
+
+    function hexToRgba(hex, alpha) {
+      const clean = sanitizeHex(hex).replace('#', '');
+      const r = parseInt(clean.substring(0, 2), 16);
+      const g = parseInt(clean.substring(2, 4), 16);
+      const b = parseInt(clean.substring(4, 6), 16);
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    function slugifyTitle() {
+      const raw = appState.currentData?.productTitle || 'ID_FLOW_Product';
+      return raw.replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_+|_+$/g, '').substring(0, 38) || 'ID_FLOW_Product';
+    }
+
+    function triggerDownloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 3000);
+    }
+
+    let toastTimer = null;
+    function showToast(msg, iconClass = "fa-solid fa-circle-check text-studio-green") {
+      const el = document.getElementById('studioToast');
+      const icon = document.getElementById('studioToastIcon');
+      const text = document.getElementById('studioToastMsg');
+      if (!el) return;
+      icon.className = `${iconClass} text-base`;
+      text.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 4200);
+    }
+
+    function copyCodeBlock(preId) {
+      const el = document.getElementById(preId);
+      if (!el) return;
+      const ta = document.createElement('textarea');
+      ta.value = el.textContent;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast("Copied Cloudflare Worker snippet to clipboard!", "fa-solid fa-clipboard-check text-studio-cyan");
+      } catch (e) {
+        showToast("Select and press Ctrl+C to copy.", "fa-solid fa-info-circle text-amber-400");
+      }
+      document.body.removeChild(ta);
+    }
+
+    // =========================================================================
+    // MODALS, DROPDOWNS & STEP VIEW TABS
+    // =========================================================================
+    function toggleExportMenu() {
+      document.getElementById('exportDropdownMenu').classList.toggle('hidden');
+    }
+
+    function hideExportMenu() {
+      document.getElementById('exportDropdownMenu').classList.add('hidden');
+    }
+
+    function openSetupGuideModal() {
+      document.getElementById('setupGuideModal').classList.remove('hidden');
+    }
+
+    function closeSetupGuideModal() {
+      document.getElementById('setupGuideModal').classList.add('hidden');
+    }
+
+    function openApiModal() {
+      document.getElementById('geminiKeyInput').value = appState.userGeminiKey;
+      document.getElementById('workerUrlInput').value = appState.workerBaseUrl;
+      document.getElementById('geminiModelSelect').value = appState.geminiModel;
+      setApiModeUI(appState.apiMode);
+      document.getElementById('apiConfigModal').classList.remove('hidden');
+    }
+
+    function closeApiModal() {
+      document.getElementById('apiConfigModal').classList.add('hidden');
+    }
+
+    function setApiModeUI(mode) {
+      appState.apiMode = mode;
+      const isDirect = mode === 'direct';
+      document.getElementById('directKeyPanel').classList.toggle('hidden', !isDirect);
+      document.getElementById('workerProxyPanel').classList.toggle('hidden', isDirect);
+
+      document.getElementById('modeBtnDirect').className = isDirect
+        ? "py-2 px-3 rounded-lg font-mono text-xs font-semibold bg-studio-orange text-white transition"
+        : "py-2 px-3 rounded-lg font-mono text-xs text-studio-muted hover:text-white transition";
+      document.getElementById('modeBtnWorker').className = !isDirect
+        ? "py-2 px-3 rounded-lg font-mono text-xs font-semibold bg-studio-cyan text-slate-950 transition"
+        : "py-2 px-3 rounded-lg font-mono text-xs text-studio-muted hover:text-white transition";
+    }
+
+    function saveApiConfiguration() {
+      appState.userGeminiKey = document.getElementById('geminiKeyInput').value.trim();
+      appState.workerBaseUrl = document.getElementById('workerUrlInput').value.trim().replace(/\/+$/, '');
+      appState.geminiModel = document.getElementById('geminiModelSelect').value;
+
+      localStorage.setItem('idflow_api_mode', appState.apiMode);
+      localStorage.setItem('idflow_gemini_key', appState.userGeminiKey);
+      localStorage.setItem('idflow_worker_base', appState.workerBaseUrl);
+      localStorage.setItem('idflow_gemini_model', appState.geminiModel);
+
+      refreshApiStatusBadge();
+      closeApiModal();
+      showToast("Saved Google Gemini & Cloudflare connection settings!", "fa-solid fa-plug-circle-check text-studio-green");
+    }
+
+    function refreshApiStatusBadge() {
+      const dot = document.getElementById('apiStatusDot');
+      const txt = document.getElementById('apiStatusText');
+      if (appState.apiMode === 'worker') {
+        dot.className = "w-2 h-2 rounded-full bg-studio-cyan";
+        txt.textContent = "Cloudflare Worker Mode";
+      } else if (appState.userGeminiKey || apiKey) {
+        dot.className = "w-2 h-2 rounded-full bg-studio-green";
+        txt.textContent = "Gemini API Connected";
+      } else {
+        dot.className = "w-2 h-2 rounded-full bg-amber-400";
+        txt.textContent = "API Key / Local Synth";
+      }
+    }
+
+    function setStepView(view) {
+      document.querySelectorAll('.step-tab').forEach(btn => {
+        const active = btn.getAttribute('data-tab') === view;
+        if (btn.getAttribute('data-tab') === 'step4') {
+          btn.className = active
+            ? "step-tab px-3 py-1.5 rounded-xl font-mono text-xs font-semibold bg-studio-orange text-white transition flex items-center gap-1.5"
+            : "step-tab px-3 py-1.5 rounded-xl font-mono text-xs text-studio-muted hover:text-white transition flex items-center gap-1.5";
+        } else {
+          btn.className = active
+            ? "step-tab px-3 py-1.5 rounded-xl font-mono text-xs font-semibold bg-studio-orange text-white transition"
+            : "step-tab px-3 py-1.5 rounded-xl font-mono text-xs text-studio-muted hover:text-white transition";
+        }
+      });
+
+      document.querySelectorAll('.step-section').forEach(sec => {
+        if (view === 'all') {
+          sec.classList.remove('hidden');
+        } else {
+          sec.classList.toggle('hidden', sec.id !== `section-${view}`);
+        }
+      });
+
+      if (view === 'all' || view === 'step5') {
+        setTimeout(() => onThreeWindowResize(), 50);
+      }
+    }
+
+    // =========================================================================
+    // INPUT PRESETS & MULTIMODAL PHOTO UPLOAD
+    // =========================================================================
+    function clearCommercialInputs() {
+      document.getElementById('targetRetailInput').value = '';
+      document.getElementById('annualVolumeInput').value = '';
+      showToast("Cleared optional targets — AI will estimate retail price & volume.", "fa-solid fa-wand-magic-sparkles text-studio-cyan");
+    }
+
+    function loadSamplePreset(idx) {
+      const p = SAMPLE_PRESETS[idx];
+      if (!p) return;
+      document.getElementById('productNameInput').value = p.name;
+      document.getElementById('productBriefInput').value = p.brief;
+      document.getElementById('referenceUrlInput').value = p.url;
+      document.getElementById('targetRetailInput').value = p.retailOptional;
+      document.getElementById('annualVolumeInput').value = p.volumeOptional;
+      document.getElementById('complianceRegionInput').value = p.region;
+      showToast(`Loaded "${p.name}" brief! Click Generate to run.`, "fa-solid fa-bolt text-studio-orange");
+    }
+
+    function handleImageUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const dataUrl = e.target.result;
+        const parts = dataUrl.split(',');
+        appState.uploadedImageMime = file.type || 'image/jpeg';
+        appState.uploadedImageBase64 = parts[1];
+        document.getElementById('uploadPreviewImg').src = dataUrl;
+        document.getElementById('uploadPlaceholder').classList.add('hidden');
+        document.getElementById('uploadPreviewWrap').classList.remove('hidden');
+        showToast("Reference image loaded for multimodal visual teardown!", "fa-solid fa-camera text-studio-green");
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearUploadedImage(event) {
+      if (event) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+      appState.uploadedImageBase64 = null;
+      appState.uploadedImageMime = null;
+      document.getElementById('imageFileInput').value = '';
+      document.getElementById('uploadPreviewWrap').classList.add('hidden');
+      document.getElementById('uploadPlaceholder').classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // RENDER WORKFLOW DATA INTO STEPS 1–5
+    // =========================================================================
+    function renderWorkflowData(data) {
+      appState.currentData = data;
+
+      // Sync Parametric Envelope Sliders
+      const env = data.step3?.envelope_mm || { length: 74, width: 52, height: 168, cornerRadius: 10 };
+      appState.parametric.length = Math.max(25, Math.min(260, Number(env.length) || 74));
+      appState.parametric.width = Math.max(18, Math.min(220, Number(env.width) || 52));
+      appState.parametric.height = Math.max(30, Math.min(300, Number(env.height) || 168));
+      appState.parametric.bevel = Math.max(2, Math.min(28, Number(env.cornerRadius) || 10));
+
+      document.getElementById('sliderParamL').value = appState.parametric.length;
+      document.getElementById('sliderParamW').value = appState.parametric.width;
+      document.getElementById('sliderParamH').value = appState.parametric.height;
+      document.getElementById('sliderParamR').value = appState.parametric.bevel;
+      updateParametricLabels();
+
+      // Header Summary
+      document.getElementById('activeProjectTitle').textContent = data.productTitle;
+      document.getElementById('activeProjectSummary').textContent = data.shortSummary;
+
+      // STEP 1: Deconstruct Brief, Commercial Targets & Compliance
+      document.getElementById('s1Teardown').textContent = data.step1.teardownSummary || '';
+      document.getElementById('s1Differentiation').innerHTML = (data.step1.differentiationPoints || [])
+        .map(pt => `<li class="flex items-start gap-2"><span class="text-studio-orange mt-0.5">▸</span><span>${escapeHtml(pt)}</span></li>`)
+        .join('');
+
+      document.getElementById('s1RetailVal').textContent = data.step1.estimatedRetailPrice || '$299 USD';
+      const retailBadge = document.getElementById('s1RetailBadge');
+      retailBadge.textContent = data.step1.retailIsEstimated ? 'AI Est.' : 'User Target';
+      retailBadge.className = data.step1.retailIsEstimated
+        ? 'text-[9px] font-mono px-1.5 py-0.5 rounded bg-studio-cyan/15 text-studio-cyan'
+        : 'text-[9px] font-mono px-1.5 py-0.5 rounded bg-studio-orange/20 text-studio-orange';
+
+      document.getElementById('s1VolumeVal').textContent = data.step1.estimatedAnnualVolume || '25,000 units/yr';
+      const volBadge = document.getElementById('s1VolBadge');
+      volBadge.textContent = data.step1.volumeIsEstimated ? 'AI Est.' : 'User Target';
+      volBadge.className = data.step1.volumeIsEstimated
+        ? 'text-[9px] font-mono px-1.5 py-0.5 rounded bg-studio-cyan/15 text-studio-cyan'
+        : 'text-[9px] font-mono px-1.5 py-0.5 rounded bg-studio-orange/20 text-studio-orange';
+
+      document.getElementById('s1BomVal').textContent = data.step1.targetBom || '$72.00 USD';
+      document.getElementById('s1TimelineVal').textContent = data.step1.timeline || '22 Weeks → T1';
+      document.getElementById('s1Tooling').textContent = data.step1.toolingRecommendation || '';
+      document.getElementById('s1IpNotes').textContent = data.step1.ipAndPatentNotes || '';
+      document.getElementById('s1ComplianceBadges').innerHTML = (data.step1.complianceBadges || [])
+        .map(b => `<span class="px-2 py-0.5 rounded-md bg-studio-bg border border-studio-border text-[10px] font-mono text-studio-cyan">${escapeHtml(b)}</span>`)
+        .join('');
+
+      // STEP 2: Market, User & Ergonomic Research
+      document.getElementById('s2CompetitorsGrid').innerHTML = (data.step2.competitors || []).map(c => `
+        <div class="bg-studio-card border border-studio-border rounded-xl p-3.5 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-xs text-white">${escapeHtml(c.name)}</span>
+            <span class="text-[10px] font-mono text-studio-cyan">${escapeHtml(c.dimsWeight)}</span>
+          </div>
+          <p class="text-[11px] text-red-300/90 leading-snug"><strong class="font-mono uppercase text-[10px] text-red-400">1-Star Failure:</strong> ${escapeHtml(c.failurePoint)}</p>
+          <p class="text-[11px] text-studio-muted leading-snug"><strong class="font-mono uppercase text-[10px] text-studio-alum">Teardown:</strong> ${escapeHtml(c.teardownInsight)}</p>
+        </div>
+      `).join('');
+
+      document.getElementById('s2ErgonomicsGrid').innerHTML = (data.step2.ergonomics || []).map(e => `
+        <div class="bg-studio-card border border-studio-border rounded-xl p-3.5 space-y-1.5">
+          <span class="text-[10px] font-mono uppercase text-studio-cyan font-bold">${escapeHtml(e.zone)}</span>
+          <div class="text-xs font-mono font-bold text-white">${escapeHtml(e.spec)}</div>
+          <p class="text-[11px] text-studio-muted leading-relaxed">${escapeHtml(e.rationale)}</p>
+        </div>
+      `).join('');
+
+      document.getElementById('s2LifecycleGrid').innerHTML = (data.step2.lifecycle || []).map(l => `
+        <div class="bg-studio-bg border border-studio-border rounded-xl p-3 space-y-1">
+          <div class="text-[11px] font-mono font-bold text-studio-green">${escapeHtml(l.stage)}</div>
+          <p class="text-[11px] text-studio-muted leading-relaxed">${escapeHtml(l.detail)}</p>
+        </div>
+      `).join('');
+
+      // STEP 3: Product Design Specification (PDS)
+      document.getElementById('s3EnvelopeDims').textContent = `${appState.parametric.length} × ${appState.parametric.width} × ${appState.parametric.height} mm`;
+      document.getElementById('s3WeightText').textContent = `Target Mass: ${data.step3.targetWeightGrams || 350} g`;
+      document.getElementById('s3EnvelopeNote').textContent = data.step3.envelopeNote || '';
+
+      document.getElementById('s3DurabilityGrid').innerHTML = (data.step3.durability || []).map(d => `
+        <div class="bg-studio-card border border-studio-border rounded-xl p-3">
+          <span class="text-[10px] font-mono uppercase text-studio-muted">${escapeHtml(d.label)}</span>
+          <div class="text-xs font-mono font-semibold text-white mt-1">${escapeHtml(d.value)}</div>
+        </div>
+      `).join('');
+
+      document.getElementById('s3GutsList').innerHTML = (data.step3.internalGuts || []).map(g => `
+        <div class="bg-studio-card border border-studio-border rounded-xl p-3.5 flex flex-col justify-between gap-1">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-white">${escapeHtml(g.name)}</span>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-studio-bg border border-studio-border text-studio-orange">${escapeHtml(g.dims)}</span>
+          </div>
+          <p class="text-[11px] text-studio-muted leading-snug">${escapeHtml(g.note)}</p>
+        </div>
+      `).join('');
+
+      document.getElementById('s3CmfGrid').innerHTML = (data.step3.cmfSpecs || []).map(cmf => `
+        <div class="bg-studio-card border border-studio-border rounded-xl p-3.5 space-y-2">
+          <div class="flex items-center gap-2.5">
+            <span class="w-6 h-6 rounded-lg border border-white/20 shrink-0 shadow" style="background:${sanitizeHex(cmf.colorHex)}"></span>
+            <div>
+              <div class="text-xs font-bold text-white leading-tight">${escapeHtml(cmf.part)}</div>
+              <div class="text-[10px] font-mono text-studio-cyan">${escapeHtml(cmf.material)}</div>
+            </div>
+          </div>
+          <div class="text-[11px] font-mono text-studio-alum bg-studio-bg px-2.5 py-1 rounded-lg border border-studio-border">${escapeHtml(cmf.finishCode)}</div>
+          <p class="text-[11px] text-studio-muted leading-snug"><i class="fa-solid fa-leaf text-studio-green mr-1"></i>${escapeHtml(cmf.sustainability)}</p>
+        </div>
+      `).join('');
+
+      // STEP 4: 5-Frame × 10 Sketches Ideation Studio + Down-Selection + Ortho SVG + Studio Render
+      document.getElementById('s4MoodTags').innerHTML = (data.step4.moodKeywords || []).map(k =>
+        `<span class="px-2.5 py-1 rounded-lg bg-studio-bg border border-studio-border text-[10px] font-mono text-studio-alum">${escapeHtml(k)}</span>`
+      ).join('');
+
+      document.getElementById('s4ConceptsGrid').innerHTML = (data.step4.concepts || []).map((c, idx) => `
+        <div class="bg-studio-card border ${idx === 1 ? 'border-studio-orange' : 'border-studio-border'} rounded-xl p-4 space-y-2.5">
+          <span class="text-[10px] font-mono uppercase ${idx === 1 ? 'text-studio-orange' : 'text-studio-cyan'} font-bold">${escapeHtml(c.tier)}</span>
+          <h4 class="text-sm font-bold text-white">${escapeHtml(c.title)}</h4>
+          <p class="text-xs text-studio-muted leading-relaxed">${escapeHtml(c.description)}</p>
+          <ul class="space-y-1 pt-1 border-t border-studio-border text-[11px] font-mono text-slate-300">
+            ${(c.callouts || []).map(co => `<li>• ${escapeHtml(co)}</li>`).join('')}
+          </ul>
+        </div>
+      `).join('');
+
+      document.getElementById('renderPromptInput').value = data.step4.imagePrompt || '';
+
+      // Render all 5 Ideation Frames (50 sketches), Ortho Blueprint SVG & Studio KeyShot Render
+      renderIdeationFramesUI();
+      renderOrthographicBlueprintSVG();
+      drawProceduralStudioRender();
+
+      // STEP 5: Study Mockup Protocols & Three.js 3D Rebuild
+      document.getElementById('s5MockupMethod').textContent = data.step5.mockupMethod || '';
+      document.getElementById('s5BallastNote').textContent = data.step5.ballastNote || '';
+      document.getElementById('s5ErgoTests').innerHTML = (data.step5.ergoValidationTests || [])
+        .map(t => `<li class="flex items-start gap-2"><span class="text-studio-green">✓</span><span>${escapeHtml(t)}</span></li>`).join('');
+      document.getElementById('s5PinchChecks').innerHTML = (data.step5.internalPinchChecks || [])
+        .map(t => `<li class="flex items-start gap-2"><span class="text-studio-cyan">•</span><span>${escapeHtml(t)}</span></li>`).join('');
+
+      rebuildThreeProductAssembly();
+    }
+
+    // =========================================================================
+    // STEP 4: 5-FRAME × 10+ SKETCHES IDEATION ENGINE (PENCIL, MARKER, DIGITAL)
+    // =========================================================================
+    function getSketchDescriptor(frameIdx, sketchIdx) {
+      const frameDef = IDEATION_FRAME_DEFINITIONS[frameIdx];
+      const baseVar = frameDef.variants[sketchIdx];
+      const key = `${frameIdx}-${sketchIdx}`;
+      const override = appState.ideation.sketchOverrides[key] || {};
+
+      // Check AI-supplied dynamic sketch notes if available
+      const aiFrame = appState.currentData?.step4?.ideationFrames?.[frameIdx];
+      const aiItem = aiFrame?.sketches?.[sketchIdx];
+
+      let style = 'pencil';
+      if (override.style) {
+        style = override.style;
+      } else if (appState.ideation.frameStyles[frameIdx]) {
+        style = appState.ideation.frameStyles[frameIdx];
+      } else if (appState.ideation.globalStyle !== 'mixed') {
+        style = appState.ideation.globalStyle;
+      } else {
+        style = frameDef.defaultMediumCycle[sketchIdx % frameDef.defaultMediumCycle.length];
+      }
+
+      return {
+        code: baseVar.code,
+        title: aiItem?.title || baseVar.title,
+        note: override.note !== undefined ? override.note : (aiItem?.note || baseVar.note),
+        geom: baseVar.geom,
+        style,
+        frameIdx,
+        sketchIdx
+      };
+    }
+
+    function setGlobalSketchStyle(style) {
+      appState.ideation.globalStyle = style;
+      appState.ideation.frameStyles = {};
+      // Clear individual style overrides so user immediately sees all 50 sketches switch medium
+      Object.keys(appState.ideation.sketchOverrides).forEach(k => {
+        delete appState.ideation.sketchOverrides[k].style;
+      });
+      document.querySelectorAll('.sketch-style-btn').forEach(btn => {
+        const active = btn.getAttribute('data-style-btn') === style;
+        btn.className = active
+          ? "sketch-style-btn px-2.5 py-1 rounded-lg font-mono text-[11px] font-semibold bg-studio-orange text-white transition"
+          : "sketch-style-btn px-2.5 py-1 rounded-lg font-mono text-[11px] text-studio-muted hover:text-white transition";
+      });
+      renderIdeationFramesUI();
+    }
+
+    function setFrameStyleOverride(frameIdx, style) {
+      appState.ideation.frameStyles[frameIdx] = style;
+      for (let s = 0; s < 10; s++) {
+        const k = `${frameIdx}-${s}`;
+        if (appState.ideation.sketchOverrides[k]) delete appState.ideation.sketchOverrides[k].style;
+      }
+      renderIdeationFramesUI();
+    }
+
+    function selectIdeationFrame(frameTarget) {
+      appState.ideation.activeFrame = frameTarget;
+      document.querySelectorAll('.frame-tab-btn').forEach(btn => {
+        const val = btn.getAttribute('data-frame-tab');
+        const active = String(frameTarget) === val;
+        if (val === 'all') {
+          btn.className = active
+            ? "frame-tab-btn px-3 py-1.5 rounded-xl font-mono text-xs font-semibold bg-studio-cyan text-slate-950 transition"
+            : "frame-tab-btn px-3 py-1.5 rounded-xl font-mono text-xs bg-studio-bg border border-studio-cyan/40 text-studio-cyan hover:bg-studio-cyan/10 transition";
+        } else {
+          btn.className = active
+            ? "frame-tab-btn px-3 py-1.5 rounded-xl font-mono text-xs font-semibold bg-studio-orange text-white transition"
+            : "frame-tab-btn px-3 py-1.5 rounded-xl font-mono text-xs bg-studio-bg border border-studio-border text-studio-muted hover:text-white transition";
+        }
+      });
+      renderIdeationFramesUI();
+    }
+
+    function shuffleIdeationSeed() {
+      appState.ideation.seedOffset += 37;
+      renderIdeationFramesUI();
+      showToast("Regenerated 50 ideation sketch variations across all 5 frames!", "fa-solid fa-pencil text-studio-orange");
+    }
+
+    function renderIdeationFramesUI() {
+      const mount = document.getElementById('ideationFramesMount');
+      if (!mount) return;
+
+      const indices = appState.ideation.activeFrame === 'all'
+        ? [0, 1, 2, 3, 4]
+        : [Number(appState.ideation.activeFrame) || 0];
+
+      mount.innerHTML = indices.map(fIdx => {
+        const fDef = IDEATION_FRAME_DEFINITIONS[fIdx];
+        return `
+          <div class="rounded-2xl bg-studio-bg/90 border border-studio-border p-4 space-y-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-studio-border pb-3">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="px-2 py-0.5 rounded bg-studio-orange/15 text-studio-orange font-mono text-[10px] font-bold">FRAME ${fDef.frameNumber} // 10 SKETCHES</span>
+                  <span class="text-[10px] font-mono text-studio-cyan">Hand Pencil • Color Marker • Digital Tablet</span>
+                </div>
+                <h4 class="text-sm font-bold text-white mt-0.5">${escapeHtml(fDef.title)}</h4>
+                <p class="text-[11px] text-studio-muted">${escapeHtml(fDef.subtitle)}</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button onclick="setFrameStyleOverride(${fIdx}, 'pencil')" class="px-2 py-1 rounded-lg bg-studio-card hover:bg-studio-border border border-studio-border text-[10px] font-mono text-slate-200">All Pencil</button>
+                <button onclick="setFrameStyleOverride(${fIdx}, 'marker')" class="px-2 py-1 rounded-lg bg-studio-card hover:bg-studio-border border border-studio-border text-[10px] font-mono text-amber-300">All Color</button>
+                <button onclick="setFrameStyleOverride(${fIdx}, 'digital')" class="px-2 py-1 rounded-lg bg-studio-card hover:bg-studio-border border border-studio-border text-[10px] font-mono text-studio-cyan">All Digital</button>
+                <button onclick="exportSpecificIdeationFrame(${fIdx}, 'jpeg')" class="px-2.5 py-1 rounded-lg bg-studio-orange/20 hover:bg-studio-orange/30 border border-studio-orange/50 text-[10px] font-mono text-studio-orange font-semibold">
+                  <i class="fa-solid fa-download mr-1"></i>Export Frame ${fDef.frameNumber}
+                </button>
+              </div>
+            </div>
+
+            <!-- 10-Sketch Pin-Up Grid (2 cols mobile, 5 cols desktop) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3">
+              ${fDef.variants.map((_, sIdx) => {
+                const desc = getSketchDescriptor(fIdx, sIdx);
+                const badgeClass = desc.style === 'pencil'
+                  ? 'bg-amber-100 text-stone-800 border-stone-300'
+                  : desc.style === 'marker'
+                  ? 'bg-orange-500/20 text-orange-300 border-orange-400/40'
+                  : 'bg-sky-500/20 text-sky-300 border-sky-400/40';
+                const badgeLabel = desc.style === 'pencil' ? 'PENCIL' : desc.style === 'marker' ? 'COLOR MARKER' : 'DIGITAL';
+                return `
+                  <div onclick="openSketchLightbox(${fIdx}, ${sIdx})" class="group cursor-pointer rounded-xl border border-studio-border hover:border-studio-orange bg-studio-card overflow-hidden transition shadow hover:shadow-lg flex flex-col">
+                    <div class="relative aspect-[16/11] w-full overflow-hidden bg-stone-100">
+                      <canvas id="sketchCanvas_${fIdx}_${sIdx}" width="440" height="300" class="w-full h-full object-cover group-hover:scale-[1.03] transition duration-300"></canvas>
+                      <span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-black/70 text-white">${escapeHtml(desc.code)}</span>
+                      <span class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded border text-[8px] font-mono font-bold ${badgeClass}">${badgeLabel}</span>
+                    </div>
+                    <div class="p-2.5 flex-1 flex flex-col justify-between bg-studio-card">
+                      <div class="text-[11px] font-bold text-white leading-tight group-hover:text-studio-orange transition">${escapeHtml(desc.title)}</div>
+                      <div class="text-[10px] font-mono text-studio-muted mt-1 line-clamp-2">${escapeHtml(desc.note)}</div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Draw each visible sketch canvas procedurally
+      indices.forEach(fIdx => {
+        for (let sIdx = 0; sIdx < 10; sIdx++) {
+          const canvas = document.getElementById(`sketchCanvas_${fIdx}_${sIdx}`);
+          if (canvas) {
+            drawIndustrialSketchOnCanvas(canvas, fIdx, sIdx);
+          }
+        }
+      });
+    }
+
+    // Deterministic Pseudo-Random Generator for Crisp Repeatable Sketch Strokes
+    function seededRand(seed) {
+      let x = Math.sin(seed) * 10000;
+      return x - Math.floor(x);
+    }
+
+    // Core Procedural Industrial Design Sketch Renderer (Pencil, Color Copic Marker, Digital Wacom)
+    function drawIndustrialSketchOnCanvas(canvas, frameIdx, sketchIdx) {
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width;
+      const H = canvas.height;
+      const desc = getSketchDescriptor(frameIdx, sketchIdx);
+      const style = desc.style;
+      const seedBase = (frameIdx + 1) * 1000 + (sketchIdx + 1) * 37 + appState.ideation.seedOffset;
+
+      const cmf = appState.currentData?.step5?.cmfColors || {
+        primaryHex: '#262B33',
+        secondaryHex: '#14171C',
+        accentHex: '#F97316'
+      };
+      const accentHex = sanitizeHex(cmf.accentHex || '#F97316');
+      const primaryHex = sanitizeHex(cmf.primaryHex || '#334155');
+
+      ctx.save();
+      ctx.clearRect(0, 0, W, H);
+
+      // 1. Paper / Tablet Background Substrate
+      if (style === 'pencil') {
+        ctx.fillStyle = '#F6F3EB'; // Warm Canson sketchpad tooth
+        ctx.fillRect(0, 0, W, H);
+        // Subtle graphite paper grain + faint blue perspective horizon
+        ctx.strokeStyle = 'rgba(59, 130, 246, 0.14)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(0, H * 0.68);
+        ctx.lineTo(W, H * 0.62);
+        ctx.moveTo(W * 0.18, 0);
+        ctx.lineTo(W * 0.26, H);
+        ctx.stroke();
+      } else if (style === 'marker') {
+        ctx.fillStyle = '#FAF9F5'; // Smooth bleedproof marker pad
+        ctx.fillRect(0, 0, W, H);
+        // Dynamic Copic cool-grey background vignette swipe
+        ctx.save();
+        ctx.translate(W * 0.5, H * 0.54);
+        ctx.rotate(-0.09);
+        const bgGrad = ctx.createLinearGradient(-W * 0.36, -H * 0.18, W * 0.36, H * 0.18);
+        bgGrad.addColorStop(0, hexToRgba(accentHex, 0.18));
+        bgGrad.addColorStop(1, 'rgba(148, 163, 184, 0.22)');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(-W * 0.36, -H * 0.19, W * 0.72, H * 0.32);
+        // Chisel-tip marker end streaks
+        ctx.fillRect(-W * 0.39, -H * 0.15, W * 0.05, H * 0.11);
+        ctx.fillRect(W * 0.34, -H * 0.08, W * 0.06, H * 0.14);
+        ctx.restore();
+      } else {
+        // Digital Wacom / Slate Procreate dark industrial CAD canvas
+        const dGrad = ctx.createLinearGradient(0, 0, W, H);
+        dGrad.addColorStop(0, '#0F172A');
+        dGrad.addColorStop(1, '#1E293B');
+        ctx.fillStyle = dGrad;
+        ctx.fillRect(0, 0, W, H);
+        // Isometric technical grid
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.09)';
+        ctx.lineWidth = 1;
+        const step = Math.round(W / 16);
+        for (let x = 0; x < W; x += step) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+        }
+        for (let y = 0; y < H; y += step) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+        }
+      }
+
+      // Helper: Hand-sketched overshooting construction line
+      const strokeColor = style === 'digital' ? '#E2E8F0' : (style === 'marker' ? '#0F172A' : '#292524');
+      const guideColor = style === 'digital' ? 'rgba(56, 189, 248, 0.38)' : 'rgba(100, 116, 139, 0.34)';
+
+      function sketchLine(x1, y1, x2, y2, weight = 1.6, overshoot = 9, isGuide = false) {
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const len = Math.hypot(dx, dy) || 1;
+        const ux = dx / len;
+        const uy = dy / len;
+        const os = style === 'digital' ? overshoot * 0.45 : overshoot;
+
+        ctx.save();
+        ctx.strokeStyle = isGuide ? guideColor : strokeColor;
+        ctx.lineWidth = weight * (W / 440);
+        ctx.lineCap = 'round';
+
+        const passes = style === 'pencil' && !isGuide ? 2 : 1;
+        for (let p = 0; p < passes; p++) {
+          const j = p * 1.1;
+          ctx.beginPath();
+          ctx.moveTo(x1 - ux * os + j, y1 - uy * os - j * 0.5);
+          const mx = (x1 + x2) * 0.5 + (seededRand(seedBase + x1 + p) - 0.5) * (style === 'pencil' ? 2.4 : 0.6);
+          const my = (y1 + y2) * 0.5 + (seededRand(seedBase + y2 + p) - 0.5) * (style === 'pencil' ? 2.4 : 0.6);
+          ctx.quadraticCurveTo(mx, my, x2 + ux * os - j, y2 + uy * os + j * 0.5);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function sketchPoly(pts, close = true, fillStyle = null, weight = 2.0) {
+        if (fillStyle) {
+          ctx.save();
+          ctx.fillStyle = fillStyle;
+          ctx.beginPath();
+          pts.forEach((pt, i) => i === 0 ? ctx.moveTo(pt[0], pt[1]) : ctx.lineTo(pt[0], pt[1]));
+          if (close) ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+        for (let i = 0; i < pts.length - (close ? 0 : 1); i++) {
+          const a = pts[i];
+          const b = pts[(i + 1) % pts.length];
+          sketchLine(a[0], a[1], b[0], b[1], weight, style === 'pencil' ? 7 : 4, false);
+        }
+      }
+
+      function sketchEllipse(cx, cy, rx, ry, rot = 0, fill = null, weight = 1.8) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(rot);
+        if (fill) {
+          ctx.fillStyle = fill;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, Math.abs(rx), Math.abs(ry), 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.strokeStyle = strokeColor;
+        ctx.lineWidth = weight * (W / 440);
+        const loops = style === 'pencil' ? 2 : 1;
+        for (let l = 0; l < loops; l++) {
+          ctx.beginPath();
+          ctx.ellipse(l * 0.8, -l * 0.6, Math.abs(rx) + l * 0.7, Math.abs(ry) + l * 0.5, l * 0.03, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Normalize product proportions from Step 3 envelope
+      const pL = appState.parametric.length || 74;
+      const pW = appState.parametric.width || 52;
+      const pH = appState.parametric.height || 168;
+      const tallRatio = Math.max(0.65, Math.min(1.45, pH / Math.max(55, (pL + pW))));
+
+      // Base fills by medium
+      const bodyFillMain = style === 'pencil'
+        ? 'rgba(120, 113, 108, 0.09)'
+        : style === 'marker'
+        ? hexToRgba(primaryHex, 0.72)
+        : hexToRgba('#38BDF8', 0.18);
+      const bodyFillSide = style === 'pencil'
+        ? 'rgba(87, 83, 78, 0.18)'
+        : style === 'marker'
+        ? 'rgba(15, 23, 42, 0.82)'
+        : 'rgba(15, 23, 42, 0.75)';
+      const accentFill = style === 'pencil'
+        ? 'rgba(234, 88, 12, 0.22)'
+        : style === 'marker'
+        ? hexToRgba(accentHex, 0.9)
+        : hexToRgba(accentHex, 0.85);
+
+      const cx = W * 0.49;
+      const cy = H * 0.50;
+      const u = W * 0.01; // scaled unit
+
+      // Perspective construction axes
+      sketchLine(cx - 145 * u / 4.4, cy + 52 * u / 4.4, cx + 145 * u / 4.4, cy - 42 * u / 4.4, 0.8, 14, true);
+      sketchLine(cx - 80 * u / 4.4, cy - 58 * u / 4.4, cx + 95 * u / 4.4, cy + 64 * u / 4.4, 0.8, 14, true);
+
+      // Ground drop shadow
+      ctx.save();
+      ctx.fillStyle = style === 'digital' ? 'rgba(0,0,0,0.45)' : 'rgba(15,23,42,0.14)';
+      ctx.beginPath();
+      ctx.ellipse(cx + W * 0.02, cy + H * 0.27, W * 0.23, H * 0.055, -0.08, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // 2. Draw Distinct Variant Geometry among the 50 Archetypes
+      const variantMod = (frameIdx * 10 + sketchIdx) % 10;
+      const bw = W * (0.13 + (sketchIdx % 3) * 0.018);
+      const bh = H * (0.24 * Math.min(1.22, tallRatio));
+      const tilt = ((sketchIdx % 5) - 2) * 0.045;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(tilt);
+
+      if (desc.geom.includes('ortho')) {
+        // Multi-view Front + Side Orthographic Sheet
+        const fw = W * 0.16;
+        const fh = H * 0.48;
+        const sw = W * 0.10;
+        sketchPoly([[-W * 0.22, -fh / 2], [-W * 0.22 + fw, -fh / 2], [-W * 0.22 + fw, fh / 2], [-W * 0.22, fh / 2]], true, bodyFillMain, 2.0);
+        sketchPoly([[W * 0.05, -fh / 2], [W * 0.05 + sw, -fh / 2 + 8], [W * 0.05 + sw, fh / 2], [W * 0.05, fh / 2]], true, bodyFillSide, 2.0);
+        sketchEllipse(-W * 0.22 + fw / 2, -fh * 0.2, fw * 0.26, fw * 0.26, 0, accentFill, 1.8);
+        // Dimension extension lines
+        sketchLine(-W * 0.26, -fh / 2, -W * 0.26, fh / 2, 1.0, 4, true);
+        sketchLine(-W * 0.22, fh / 2 + 14, -W * 0.22 + fw, fh / 2 + 14, 1.0, 4, true);
+      } else if (desc.geom === 'mech_exploded' || desc.geom === 'modular_stack') {
+        // Exploded 3-Layer Assembly Stack along Isometric Axis
+        for (let layer = -1; layer <= 1; layer++) {
+          const ox = layer * W * 0.11;
+          const oy = -layer * H * 0.07;
+          const fill = layer === 0 ? accentFill : (layer === 1 ? bodyFillMain : bodyFillSide);
+          sketchPoly([
+            [ox - bw * 0.65, oy - bh * 0.55],
+            [ox + bw * 0.45, oy - bh * 0.72],
+            [ox + bw * 0.65, oy + bh * 0.48],
+            [ox - bw * 0.45, oy + bh * 0.65]
+          ], true, fill, 1.8);
+        }
+        sketchLine(-W * 0.18, H * 0.11, W * 0.18, -H * 0.11, 1.1, 10, true);
+      } else if (desc.geom === 'taper_cyl' || desc.geom === 'cmf_knurl' || desc.geom === 'mech_bayonet') {
+        // Cylindrical / Rotary Bayonet Crown Study
+        sketchPoly([
+          [-bw * 0.85, -bh * 0.55],
+          [bw * 0.85, -bh * 0.55],
+          [bw * 0.68, bh * 0.72],
+          [-bw * 0.68, bh * 0.72]
+        ], true, bodyFillMain, 2.1);
+        sketchEllipse(0, -bh * 0.55, bw * 0.85, bh * 0.22, 0, accentFill, 2.0);
+        sketchEllipse(0, bh * 0.72, bw * 0.68, bh * 0.17, 0, bodyFillSide, 1.8);
+        // Knurling flutes
+        for (let k = -5; k <= 5; k++) {
+          sketchLine(k * bw * 0.13, -bh * 0.42, k * bw * 0.11, -bh * 0.12, 1.1, 1, false);
+        }
+      } else if (desc.geom === 'pistol' || desc.geom === 'cantilever' || desc.geom === 'ergo_sight') {
+        // Cantilevered Optical Head + Angled Ergonomic Handle
+        // Handle
+        sketchPoly([
+          [-bw * 0.48, -bh * 0.15],
+          [bw * 0.36, -bh * 0.22],
+          [bw * 0.18, bh * 0.92],
+          [-bw * 0.66, bh * 0.84]
+        ], true, bodyFillSide, 2.0);
+        // Upper 35-deg Cantilever Optical Head
+        sketchPoly([
+          [-bw * 0.82, -bh * 0.78],
+          [bw * 0.95, -bh * 0.92],
+          [bw * 0.82, -bh * 0.12],
+          [-bw * 0.68, -bh * 0.05]
+        ], true, bodyFillMain, 2.2);
+        // Bayonet Optical Lens Ring
+        sketchEllipse(bw * 0.68, -bh * 0.52, bw * 0.32, bh * 0.28, 0.15, accentFill, 2.0);
+        // Trigger detent
+        sketchEllipse(bw * 0.34, bh * 0.08, bw * 0.14, bh * 0.12, 0, accentFill, 1.5);
+      } else if (desc.geom === 'pebble' || desc.geom.startsWith('ergo_')) {
+        // Sculpted Organic Ergonomic Form + Anthropometric Hand / Arc Callout
+        ctx.save();
+        ctx.fillStyle = bodyFillMain;
+        ctx.strokeStyle = strokeColor;
+        ctx.lineWidth = 2.2 * (W / 440);
+        ctx.beginPath();
+        ctx.moveTo(-bw * 0.75, -bh * 0.65);
+        ctx.bezierCurveTo(-bw * 0.1, -bh * 1.05, bw * 0.95, -bh * 0.85, bw * 0.82, -bh * 0.1);
+        ctx.bezierCurveTo(bw * 0.68, bh * 0.55, bw * 0.85, bh * 0.92, 0, bh * 0.95);
+        ctx.bezierCurveTo(-bw * 0.85, bh * 0.92, -bw * 0.95, -bh * 0.1, -bw * 0.75, -bh * 0.65);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        // Ergonomic thumb sweep / sightline arc
+        ctx.save();
+        ctx.strokeStyle = accentHex;
+        ctx.setLineDash([5, 4]);
+        ctx.lineWidth = 1.8 * (W / 440);
+        ctx.beginPath();
+        ctx.arc(bw * 0.15, 0, bw * 1.18, -0.85, 0.75);
+        ctx.stroke();
+        ctx.restore();
+
+        sketchEllipse(0, -bh * 0.32, bw * 0.36, bh * 0.22, -0.1, accentFill, 1.8);
+      } else {
+        // Isometric 3/4 Industrial Monolith / Split-Shell / Chamfered Housing
+        const frontFace = [
+          [-bw * 0.88, -bh * 0.68],
+          [bw * 0.22, -bh * 0.90],
+          [bw * 0.22, bh * 0.78],
+          [-bw * 0.88, bh * 0.56]
+        ];
+        const sideFace = [
+          [bw * 0.22, -bh * 0.90],
+          [bw * 0.92, -bh * 0.62],
+          [bw * 0.92, bh * 0.88],
+          [bw * 0.22, bh * 0.78]
+        ];
+        const topFace = [
+          [-bw * 0.88, -bh * 0.68],
+          [-bw * 0.18, -bh * 0.96],
+          [bw * 0.92, -bh * 0.62],
+          [bw * 0.22, -bh * 0.90]
+        ];
+        sketchPoly(topFace, true, bodyFillMain, 1.8);
+        sketchPoly(frontFace, true, bodyFillMain, 2.1);
+        sketchPoly(sideFace, true, bodyFillSide, 2.1);
+
+        // Parting line / split reveal
+        sketchLine(-bw * 0.88, bh * 0.05, bw * 0.22, -bh * 0.12, 1.5, 3, false);
+        sketchLine(bw * 0.22, -bh * 0.12, bw * 0.92, bh * 0.06, 1.5, 3, false);
+
+        // HMI Display / Optical Window + Accent Control
+        sketchPoly([
+          [-bw * 0.68, -bh * 0.52],
+          [bw * 0.04, -bh * 0.68],
+          [bw * 0.04, -bh * 0.18],
+          [-bw * 0.68, -bh * 0.04]
+        ], true, style === 'digital' ? 'rgba(56,189,248,0.28)' : 'rgba(15,23,42,0.75)', 1.5);
+
+        sketchEllipse(bw * 0.56, -bh * 0.26, bw * 0.20, bh * 0.18, 0.2, accentFill, 1.7);
+
+        // Grip ribs on lower side
+        for (let r = 0; r < 4; r++) {
+          const ry = bh * (0.24 + r * 0.12);
+          sketchLine(bw * 0.34, ry, bw * 0.78, ry + bh * 0.05, 1.2, 1, false);
+        }
+      }
+
+      // 3. Medium-Specific Finishing Touches (Pencil Hatching, White Gel Pen Highlight, or CAD Glow)
+      if (style === 'pencil') {
+        // Graphite 45-deg cross-hatching shading on shadow side
+        ctx.strokeStyle = 'rgba(41, 37, 36, 0.28)';
+        ctx.lineWidth = 1 * (W / 440);
+        for (let h = -5; h <= 6; h++) {
+          ctx.beginPath();
+          ctx.moveTo(bw * 0.22, h * bh * 0.13);
+          ctx.lineTo(bw * 0.75, h * bh * 0.13 - bh * 0.16);
+          ctx.stroke();
+        }
+      } else if (style === 'marker') {
+        // Crisp white Posca / Gelly-Roll specular edge highlight
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+        ctx.lineWidth = 2.4 * (W / 440);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-bw * 0.72, -bh * 0.62);
+        ctx.lineTo(bw * 0.16, -bh * 0.82);
+        ctx.lineTo(bw * 0.16, bh * 0.32);
+        ctx.stroke();
+      } else {
+        // Digital cyan specular keyline + glowing callout node
+        ctx.strokeStyle = '#38BDF8';
+        ctx.lineWidth = 1.6 * (W / 440);
+        ctx.beginPath();
+        ctx.moveTo(-bw * 0.75, -bh * 0.66);
+        ctx.lineTo(bw * 0.20, -bh * 0.88);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // 4. Designer Leader Arrow & Handwritten / Technical Callout Note
+      const leaderColor = style === 'digital' ? '#38BDF8' : (style === 'marker' ? accentHex : '#57534E');
+      ctx.strokeStyle = leaderColor;
+      ctx.fillStyle = leaderColor;
+      ctx.lineWidth = 1.3 * (W / 440);
+      ctx.beginPath();
+      ctx.moveTo(cx + bw * 0.45, cy - bh * 0.35);
+      ctx.lineTo(W * 0.73, H * 0.17);
+      ctx.lineTo(W * 0.94, H * 0.17);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(cx + bw * 0.45, cy - bh * 0.35, 2.8 * (W / 440), 0, Math.PI * 2);
+      ctx.fill();
+
+      // Sketch sheet footer stamp
+      ctx.fillStyle = style === 'digital' ? '#94A3B8' : '#44403C';
+      ctx.font = `bold ${Math.round(10 * (W / 440))}px "JetBrains Mono", monospace`;
+      ctx.fillText(`${desc.code} // ${desc.title.toUpperCase()}`.substring(0, 38), W * 0.04, H * 0.93);
+
+      ctx.fillStyle = style === 'digital' ? '#38BDF8' : '#78716C';
+      ctx.font = `${Math.round(9 * (W / 440))}px "JetBrains Mono", monospace`;
+      ctx.fillText((desc.note || '').substring(0, 48), W * 0.04, H * 0.975);
+
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // SKETCH LIGHTBOX MODAL & INDIVIDUAL SKETCH EXPORT
+    // =========================================================================
+    function openSketchLightbox(frameIdx, sketchIdx) {
+      appState.ideation.lightboxTarget = { frameIdx, sketchIdx };
+      refreshLightboxUI();
+      document.getElementById('sketchLightboxModal').classList.remove('hidden');
+    }
+
+    function closeSketchLightbox() {
+      document.getElementById('sketchLightboxModal').classList.add('hidden');
+      renderIdeationFramesUI();
+    }
+
+    function refreshLightboxUI() {
+      const { frameIdx, sketchIdx } = appState.ideation.lightboxTarget;
+      const desc = getSketchDescriptor(frameIdx, sketchIdx);
+      document.getElementById('lbFrameTag').textContent = `FRAME 0${frameIdx + 1} // SKETCH ${desc.code} • ${desc.style.toUpperCase()}`;
+      document.getElementById('lbSketchTitle').textContent = desc.title;
+      document.getElementById('lbNoteInput').value = desc.note;
+
+      ['pencil', 'marker', 'digital'].forEach(st => {
+        const btn = document.getElementById(st === 'pencil' ? 'lbBtnPencil' : st === 'marker' ? 'lbBtnMarker' : 'lbBtnDigital');
+        btn.className = desc.style === st
+          ? "px-2.5 py-1 rounded-lg font-mono text-[11px] font-semibold bg-studio-orange text-white transition"
+          : "px-2.5 py-1 rounded-lg font-mono text-[11px] text-studio-muted hover:text-white transition";
+      });
+
+      const lbCanvas = document.getElementById('lightboxCanvas');
+      drawIndustrialSketchOnCanvas(lbCanvas, frameIdx, sketchIdx);
+    }
+
+    function setLightboxSketchStyle(style) {
+      const { frameIdx, sketchIdx } = appState.ideation.lightboxTarget;
+      const key = `${frameIdx}-${sketchIdx}`;
+      appState.ideation.sketchOverrides[key] = { ...(appState.ideation.sketchOverrides[key] || {}), style };
+      refreshLightboxUI();
+    }
+
+    function updateLightboxAnnotation(newNote) {
+      const { frameIdx, sketchIdx } = appState.ideation.lightboxTarget;
+      const key = `${frameIdx}-${sketchIdx}`;
+      appState.ideation.sketchOverrides[key] = { ...(appState.ideation.sketchOverrides[key] || {}), note: newNote };
+      drawIndustrialSketchOnCanvas(document.getElementById('lightboxCanvas'), frameIdx, sketchIdx);
+    }
+
+    function downloadSingleLightboxSketch(format) {
+      const { frameIdx, sketchIdx } = appState.ideation.lightboxTarget;
+      const desc = getSketchDescriptor(frameIdx, sketchIdx);
+      const lbCanvas = document.getElementById('lightboxCanvas');
+      const baseName = `${slugifyTitle()}_${desc.code}_${desc.style}`;
+
+      if (format === 'pdf') {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+        doc.setFillColor(15, 23, 42);
+        doc.rect(0, 0, 297, 210, 'F');
+        doc.setTextColor(249, 115, 22);
+        doc.setFontSize(10);
+        doc.text(`ID.FLOW // IDEATION SKETCH SHEET • ${desc.code} (${desc.style.toUpperCase()})`, 14, 14);
+        doc.setTextColor(255, 255, 255);
+        doc.setFontSize(15);
+        doc.text(`${appState.currentData.productTitle} — ${desc.title}`, 14, 22);
+        doc.addImage(lbCanvas.toDataURL('image/jpeg', 0.95), 'JPEG', 14, 28, 269, 166);
+        doc.save(`${baseName}.pdf`);
+        showToast(`Exported ${desc.code} Sketch PDF!`, "fa-solid fa-file-pdf text-studio-orange");
+        return;
+      }
+
+      const mime = format === 'png' ? 'image/png' : 'image/jpeg';
+      lbCanvas.toBlob(blob => {
+        if (blob) triggerDownloadBlob(blob, `${baseName}.${format === 'png' ? 'png' : 'jpg'}`);
+      }, mime, 0.95);
+      showToast(`Exported ${desc.code} (${format.toUpperCase()})!`, "fa-solid fa-image text-studio-cyan");
+    }
+
+    // =========================================================================
+    // COMPOSITE PIN-UP BOARD & 5-FRAME (50-SKETCH) SKETCHBOOK PDF EXPORTS
+    // =========================================================================
+    function buildIdeationFrameBoardCanvas(frameIdx) {
+      const board = document.createElement('canvas');
+      board.width = 2400;
+      board.height = 1520;
+      const ctx = board.getContext('2d');
+      const fDef = IDEATION_FRAME_DEFINITIONS[frameIdx];
+
+      // Studio Dark Architectural Pin-Up Sheet
+      ctx.fillStyle = '#0B0D10';
+      ctx.fillRect(0, 0, board.width, board.height);
+
+      // Header Title Block
+      ctx.fillStyle = '#12161C';
+      ctx.fillRect(40, 36, 2320, 118);
+      ctx.strokeStyle = '#262E3B';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(40, 36, 2320, 118);
+
+      ctx.fillStyle = '#F97316';
+      ctx.font = 'bold 22px "JetBrains Mono", monospace';
+      ctx.fillText(`ID.FLOW // STEP 04 IDEATION PIN-UP • FRAME ${fDef.frameNumber} OF 05 (10 CONCEPTS)`, 70, 78);
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = 'bold 30px "Inter", sans-serif';
+      ctx.fillText(`${appState.currentData?.productTitle || 'Industrial Design Project'} — ${fDef.title}`, 70, 122);
+
+      // 5 × 2 High-Resolution Sketch Grid
+      const cols = 5;
+      const cardW = 444;
+      const cardH = 610;
+      const gapX = 25;
+      const gapY = 30;
+      const startX = 40;
+      const startY = 184;
+
+      const subCanvas = document.createElement('canvas');
+      subCanvas.width = 660;
+      subCanvas.height = 450;
+
+      for (let sIdx = 0; sIdx < 10; sIdx++) {
+        const col = sIdx % cols;
+        const row = Math.floor(sIdx / cols);
+        const x = startX + col * (cardW + gapX);
+        const y = startY + row * (cardH + gapY);
+        const desc = getSketchDescriptor(frameIdx, sIdx);
+
+        ctx.fillStyle = '#181D25';
+        ctx.fillRect(x, y, cardW, cardH);
+        ctx.strokeStyle = '#262E3B';
+        ctx.strokeRect(x, y, cardW, cardH);
+
+        drawIndustrialSketchOnCanvas(subCanvas, frameIdx, sIdx);
+        ctx.drawImage(subCanvas, x + 10, y + 10, cardW - 20, 420);
+
+        ctx.fillStyle = '#F97316';
+        ctx.font = 'bold 16px "JetBrains Mono", monospace';
+        ctx.fillText(`${desc.code} • ${desc.style.toUpperCase()}`, x + 18, y + 464);
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = 'bold 20px "Inter", sans-serif';
+        ctx.fillText(desc.title.substring(0, 32), x + 18, y + 498);
+
+        ctx.fillStyle = '#94A3B8';
+        ctx.font = '15px "JetBrains Mono", monospace';
+        ctx.fillText((desc.note || '').substring(0, 42), x + 18, y + 532);
+      }
+
+      return board;
+    }
+
+    function exportCurrentIdeationFrame(format = 'jpeg') {
+      const targetIdx = appState.ideation.activeFrame === 'all' ? 0 : (Number(appState.ideation.activeFrame) || 0);
+      exportSpecificIdeationFrame(targetIdx, format);
+    }
+
+    function exportSpecificIdeationFrame(frameIdx, format = 'jpeg') {
+      const board = buildIdeationFrameBoardCanvas(frameIdx);
+      const mime = format === 'png' ? 'image/png' : 'image/jpeg';
+      const ext = format === 'png' ? 'png' : 'jpg';
+      board.toBlob(blob => {
+        if (blob) {
+          triggerDownloadBlob(blob, `${slugifyTitle()}_Ideation_Frame_0${frameIdx + 1}.${ext}`);
+          showToast(`Exported Frame 0${frameIdx + 1} (10 Sketches) ${ext.toUpperCase()} pin-up sheet!`, "fa-solid fa-image text-studio-orange");
+        }
+      }, mime, 0.94);
+    }
+
+    function exportAll5FramesBatchJpeg() {
+      showToast("Rendering all 5 Ideation Frames (50 sketches) as high-res JPEGs...", "fa-solid fa-layer-group text-studio-cyan");
+      [0, 1, 2, 3, 4].forEach((fIdx, delayIdx) => {
+        setTimeout(() => {
+          exportSpecificIdeationFrame(fIdx, 'jpeg');
+        }, delayIdx * 350);
+      });
+    }
+
+    function export5FrameSketchbookPDF() {
+      if (!window.jspdf) {
+        showToast("jsPDF library still loading — please retry in a moment.", "fa-solid fa-triangle-exclamation text-amber-400");
+        return;
+      }
+      showToast("Compiling 5-Page (50 Sketches) Landscape Ideation Sketchbook PDF...", "fa-solid fa-book-open text-studio-orange");
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+
+      for (let fIdx = 0; fIdx < 5; fIdx++) {
+        if (fIdx > 0) doc.addPage('a4', 'landscape');
+        const board = buildIdeationFrameBoardCanvas(fIdx);
+        const imgData = board.toDataURL('image/jpeg', 0.90);
+        doc.setFillColor(11, 13, 16);
+        doc.rect(0, 0, 297, 210, 'F');
+        doc.addImage(imgData, 'JPEG', 6, 10, 285, 181);
+        doc.setTextColor(148, 163, 184);
+        doc.setFontSize(8);
+        doc.text(`ID.FLOW IDEATION SKETCHBOOK // ${appState.currentData.productTitle} // FRAME 0${fIdx + 1} OF 05 (50 TOTAL SKETCHES)`, 10, 204);
+      }
+
+      doc.save(`${slugifyTitle()}_5Frame_50Sketches_Ideation_Book.pdf`);
+      showToast("Downloaded 5-Frame (50 Sketches) Ideation Sketchbook PDF!", "fa-solid fa-circle-check text-studio-green");
+    }
+
+    // =========================================================================
+    // 2D ORTHOGRAPHIC SVG BLUEPRINT & KEYSHOT STUDIO RENDER
+    // =========================================================================
+    function buildOrthographicSVGString() {
+      const L = appState.parametric.length;
+      const W = appState.parametric.width;
+      const H = appState.parametric.height;
+      const R = Math.min(appState.parametric.bevel, L * 0.35, W * 0.35);
+      const maxDim = Math.max(L, W, H, 100);
+      const scale = 150 / maxDim;
+
+      const fW = Math.round(L * scale);
+      const fH = Math.round(H * scale);
+      const sW = Math.round(W * scale);
+      const tH = Math.round(W * scale);
+      const rPx = Math.max(3, Math.round(R * scale));
+
+      const baseY = 235;
+      const frontX = 95;
+      const frontY = baseY - fH;
+      const sideX = frontX + fW + 85;
+      const sideY = baseY - fH;
+      const topX = frontX + fW + sW + 175;
+      const topY = baseY - tH;
+
+      const splitY = Math.round(frontY + fH * (0.5 - appState.parametric.partingPct / 100));
+
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 300" width="100%" height="280" style="font-family:'JetBrains Mono',monospace;">
+        <rect width="780" height="300" fill="#0d131f"/>
+        <text x="20" y="26" fill="#38bdf8" font-size="11" font-weight="bold">ORTHOGRAPHIC THIRD-ANGLE PROJECTION // UNITS: MILLIMETERS (mm)</text>
+        <text x="20" y="42" fill="#94a3b8" font-size="10">${escapeHtml(appState.currentData?.productTitle || 'ID.FLOW CAD')} • WALL: ${appState.parametric.wallMm}mm</text>
+
+        <!-- FRONT VIEW -->
+        <rect x="${frontX}" y="${frontY}" width="${fW}" height="${fH}" rx="${rPx}" fill="rgba(56,189,248,0.08)" stroke="#38bdf8" stroke-width="2"/>
+        <line x1="${frontX}" y1="${splitY}" x2="${frontX + fW}" y2="${splitY}" stroke="#f97316" stroke-dasharray="4 3" stroke-width="1.5"/>
+        <circle cx="${frontX + fW / 2}" cy="${frontY + Math.min(34, fH * 0.26)}" r="${Math.min(18, fW * 0.24)}" fill="none" stroke="#f97316" stroke-width="1.8"/>
+        <text x="${frontX + fW / 2}" y="${baseY + 22}" fill="#e2e8f0" font-size="10" text-anchor="middle">FRONT (${L} mm)</text>
+        <text x="${frontX - 12}" y="${frontY + fH / 2}" fill="#38bdf8" font-size="10" text-anchor="end">${H} mm</text>
+
+        <!-- RIGHT SIDE VIEW -->
+        <rect x="${sideX}" y="${sideY}" width="${sW}" height="${fH}" rx="${rPx}" fill="rgba(56,189,248,0.08)" stroke="#38bdf8" stroke-width="2"/>
+        <line x1="${sideX}" y1="${splitY}" x2="${sideX + sW}" y2="${splitY}" stroke="#f97316" stroke-dasharray="4 3" stroke-width="1.5"/>
+        <text x="${sideX + sW / 2}" y="${baseY + 22}" fill="#e2e8f0" font-size="10" text-anchor="middle">SIDE (${W} mm)</text>
+
+        <!-- TOP PLAN VIEW -->
+        <rect x="${topX}" y="${topY}" width="${fW}" height="${tH}" rx="${rPx}" fill="rgba(56,189,248,0.08)" stroke="#38bdf8" stroke-width="2"/>
+        <line x1="${topX}" y1="${topY + tH / 2}" x2="${topX + fW}" y2="${topY + tH / 2}" stroke="rgba(56,189,248,0.35)" stroke-dasharray="3 3"/>
+        <text x="${topX + fW / 2}" y="${baseY + 22}" fill="#e2e8f0" font-size="10" text-anchor="middle">TOP (${L}×${W} mm)</text>
+
+        <!-- TITLE BLOCK -->
+        <rect x="520" y="255" width="240" height="32" fill="#12161c" stroke="#262e3b"/>
+        <text x="530" y="275" fill="#cbd5e1" font-size="9">R${R}mm FILLET • TOL ±0.15mm • ISO 2768-m</text>
+      </svg>`;
+    }
+
+    function renderOrthographicBlueprintSVG() {
+      const container = document.getElementById('orthoBlueprintContainer');
+      if (container) container.innerHTML = buildOrthographicSVGString();
+    }
+
+    function downloadBlueprintSVG() {
+      const svg = buildOrthographicSVGString();
+      triggerDownloadBlob(new Blob([svg], { type: 'image/svg+xml' }), `${slugifyTitle()}_Ortho_2D.svg`);
+      showToast("Exported 2D Orthographic Vector .SVG!", "fa-solid fa-drafting-compass text-studio-cyan");
+    }
+
+    function drawProceduralStudioRender() {
+      const canvas = document.getElementById('conceptRenderCanvas');
+      if (!canvas) return;
+      document.getElementById('conceptRenderAiImg').classList.add('hidden');
+      canvas.classList.remove('hidden');
+
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width;
+      const H = canvas.height;
+      const cmf = appState.currentData?.step5?.cmfColors || { primaryHex: '#262B33', secondaryHex: '#14171C', accentHex: '#F97316' };
+
+      // Studio Cyclorama Softbox Backdrop
+      const bg = ctx.createRadialGradient(W * 0.5, H * 0.42, 40, W * 0.5, H * 0.5, W * 0.65);
+      bg.addColorStop(0, '#27303F');
+      bg.addColorStop(1, '#090B0F');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      // Floor Horizon Reflection
+      ctx.fillStyle = 'rgba(0,0,0,0.55)';
+      ctx.beginPath();
+      ctx.ellipse(W * 0.5, H * 0.80, 210, 34, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Main Anodized / Matte Polymer Hero Form
+      const pW = Math.min(260, Math.max(130, appState.parametric.length * 2.1));
+      const pH = Math.min(340, Math.max(170, appState.parametric.height * 1.85));
+      const px = W * 0.5 - pW * 0.5;
+      const py = H * 0.78 - pH;
+      const rad = Math.min(36, appState.parametric.bevel * 2.2);
+
+      const bodyGrad = ctx.createLinearGradient(px, py, px + pW, py + pH);
+      bodyGrad.addColorStop(0, sanitizeHex(cmf.primaryHex));
+      bodyGrad.addColorStop(0.55, sanitizeHex(cmf.secondaryHex));
+      bodyGrad.addColorStop(1, '#0B0E13');
+
+      ctx.fillStyle = bodyGrad;
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(px, py, pW, pH, rad);
+      ctx.fill();
+      ctx.stroke();
+
+      // Precision CNC Accent Ring / Optical Crown
+      ctx.strokeStyle = sanitizeHex(cmf.accentHex);
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.arc(W * 0.5, py + pH * 0.28, Math.min(48, pW * 0.26), 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = '#0D1520';
+      ctx.beginPath();
+      ctx.arc(W * 0.5, py + pH * 0.28, Math.min(38, pW * 0.20), 0, Math.PI * 2);
+      ctx.fill();
+
+      // CMF Swatch Legend Overlay
+      ctx.fillStyle = '#94A3B8';
+      ctx.font = '12px "JetBrains Mono", monospace';
+      ctx.fillText(`KEYSHOT CMF BOARD // ${appState.currentData?.productTitle || ''}`, 28, 36);
+      ctx.fillStyle = '#38BDF8';
+      ctx.fillText(`ENVELOPE: ${appState.parametric.length} × ${appState.parametric.width} × ${appState.parametric.height} mm • MASS: ${appState.currentData?.step3?.targetWeightGrams || 385}g`, 28, 56);
+    }
+
+    async function generateConceptRender() {
+      const prompt = document.getElementById('renderPromptInput').value.trim();
+      const btn = document.getElementById('genRenderBtn');
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Rendering...</span>`;
+
+      try {
+        if (appState.apiMode === 'worker') {
+          const url = `${appState.workerBaseUrl}/api/render-image`;
+          const resp = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ prompt })
+          });
+          if (resp.ok) {
+            const data = await resp.json();
+            if (data.image) {
+              const img = document.getElementById('conceptRenderAiImg');
+              img.src = `data:image/png;base64,${data.image}`;
+              img.classList.remove('hidden');
+              document.getElementById('conceptRenderCanvas').classList.add('hidden');
+              showToast("Generated photorealistic AI render via Cloudflare Workers AI!", "fa-solid fa-wand-sparkles text-studio-green");
+              return;
+            }
+          }
+        }
+        drawProceduralStudioRender();
+        showToast("Updated Studio KeyShot CMF Render Board!", "fa-solid fa-paintbrush text-studio-orange");
+      } catch (err) {
+        drawProceduralStudioRender();
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<i class="fa-solid fa-wand-sparkles"></i><span>Generate Studio Render</span>`;
+      }
+    }
+
+    function downloadConceptRenderPNG() {
+      const aiImg = document.getElementById('conceptRenderAiImg');
+      if (!aiImg.classList.contains('hidden') && aiImg.src) {
+        const a = document.createElement('a');
+        a.href = aiImg.src;
+        a.download = `${slugifyTitle()}_Concept_Render.png`;
+        a.click();
+        return;
+      }
+      document.getElementById('conceptRenderCanvas').toBlob(blob => {
+        if (blob) triggerDownloadBlob(blob, `${slugifyTitle()}_Studio_Render.png`);
+      }, 'image/png');
+    }
+
+    // =========================================================================
+    // GOOGLE GEMINI API + CLOUDFLARE WORKER + LOCAL SYNTHESIS PIPELINE
+    // =========================================================================
+    async function runIDPipeline() {
+      const nameVal = document.getElementById('productNameInput').value.trim() || "NEXT.GEN Industrial Product";
+      const briefVal = document.getElementById('productBriefInput').value.trim() || "Compact rugged handheld product with improved ergonomics, modular internals, and clean DFMA enclosure.";
+      const urlVal = document.getElementById('referenceUrlInput').value.trim();
+      const retailVal = document.getElementById('targetRetailInput').value.trim();
+      const volumeVal = document.getElementById('annualVolumeInput').value.trim();
+      const regionVal = document.getElementById('complianceRegionInput').value;
+
+      const progressWrap = document.getElementById('pipelineProgressWrap');
+      const progressBar = document.getElementById('pipelineProgressBar');
+      const stageTxt = document.getElementById('pipelineStageText');
+      const pctTxt = document.getElementById('pipelinePctText');
+      const runBtn = document.getElementById('runPipelineBtn');
+
+      progressWrap.classList.remove('hidden');
+      runBtn.disabled = true;
+      stageTxt.textContent = "Step 1–3: Auditing brief, ergonomics & PDS envelope...";
+      pctTxt.textContent = "35%";
+      progressBar.style.width = "35%";
+
+      const activeKey = appState.userGeminiKey || apiKey;
+      const canCallAI = appState.apiMode === 'worker' || Boolean(activeKey);
+
+      try {
+        if (canCallAI) {
+          const promptText = `You are a Principal Industrial Designer. Analyze this product seed and return a complete JSON industrial design dossier (Steps 1-5) including 5 ideation frames with 10 distinct sketch concepts per frame (50 total).
+Product Name: ${nameVal}
+Brief: ${briefVal}
+Reference URL: ${urlVal || 'None provided'}
+Target Market/Compliance: ${regionVal}
+Target Retail Price: ${retailVal || 'NOT PROVIDED — estimate realistic market retail USD and set retailIsEstimated=true'}
+Annual Production Volume: ${volumeVal || 'NOT PROVIDED — estimate realistic annual volume and set volumeIsEstimated=true'}
+
+Return ONLY valid JSON matching this structure:
+{
+  "productTitle": "string",
+  "shortSummary": "string",
+  "step1": {
+    "teardownSummary": "string",
+    "differentiationPoints": ["string","string","string","string"],
+    "estimatedRetailPrice": "string",
+    "retailIsEstimated": ${!retailVal},
+    "estimatedAnnualVolume": "string",
+    "volumeIsEstimated": ${!volumeVal},
+    "targetBom": "string",
+    "timeline": "string",
+    "toolingRecommendation": "string",
+    "ipAndPatentNotes": "string",
+    "complianceBadges": ["string","string","string","string"]
+  },
+  "step2": {
+    "competitors": [{"name":"string","dimsWeight":"string","failurePoint":"string","teardownInsight":"string"}],
+    "ergonomics": [{"zone":"string","spec":"string","rationale":"string"}],
+    "lifecycle": [{"stage":"string","detail":"string"}]
+  },
+  "step3": {
+    "envelope_mm": {"length": 78, "width": 48, "height": 155, "cornerRadius": 10},
+    "targetWeightGrams": 320,
+    "envelopeNote": "string",
+    "durability": [{"label":"string","value":"string"}],
+    "internalGuts": [{"name":"string","dims":"string","note":"string"}],
+    "cmfSpecs": [{"part":"string","material":"string","colorHex":"#2A303C","finishCode":"string","sustainability":"string"}]
+  },
+  "step4": {
+    "moodKeywords": ["string","string","string","string"],
+    "concepts": [{"tier":"string","title":"string","description":"string","callouts":["string","string"]}],
+    "ideationFrames": [
+      {"sketches": [{"title":"string","note":"string"}]}
+    ],
+    "imagePrompt": "string"
+  },
+  "step5": {
+    "mockupMethod": "string",
+    "ballastNote": "string",
+    "ergoValidationTests": ["string","string","string"],
+    "internalPinchChecks": ["string","string","string"],
+    "cmfColors": {"primaryHex":"#2A303C","secondaryHex":"#151921","accentHex":"#F97316"},
+    "internalParts3D": [
+      {"name":"Primary Sensor/Actuator","w":30,"h":28,"d":22,"yOffset":42,"color":"#F97316"},
+      {"name":"Main Logic PCB","w":38,"h":52,"d":9,"yOffset":4,"color":"#10B981"},
+      {"name":"Li-Ion Cell Pack","w":34,"h":60,"d":20,"yOffset":-40,"color":"#38BDF8"}
+    ]
+  }
+}`;
+
+          const parts = [{ text: promptText }];
+          if (appState.uploadedImageBase64 && appState.uploadedImageMime) {
+            parts.push({
+              inlineData: { mimeType: appState.uploadedImageMime, data: appState.uploadedImageBase64 }
+            });
+          }
+
+          stageTxt.textContent = "Step 4–5: Generating 50 ideation concepts & 3D CAD assembly via Gemini...";
+          pctTxt.textContent = "70%";
+          progressBar.style.width = "70%";
+
+          const payload = {
+            contents: [{ parts }],
+            generationConfig: { responseMimeType: "application/json", temperature: 0.55 }
+          };
+
+          let rawJsonText = null;
+          if (appState.apiMode === 'worker') {
+            const resp = await fetch(`${appState.workerBaseUrl}/api/gemini`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ model: appState.geminiModel, payload })
+            });
+            const resJson = await resp.json();
+            rawJsonText = resJson?.candidates?.[0]?.content?.parts?.[0]?.text;
+          } else {
+            const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${appState.geminiModel}:generateContent?key=${activeKey}`;
+            const resp = await fetch(endpoint, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            });
+            const resJson = await resp.json();
+            rawJsonText = resJson?.candidates?.[0]?.content?.parts?.[0]?.text;
+          }
+
+          if (rawJsonText) {
+            const parsed = JSON.parse(rawJsonText);
+            appState.ideation.seedOffset += 19;
+            appState.ideation.sketchOverrides = {};
+            renderWorkflowData(parsed);
+            pctTxt.textContent = "100%";
+            progressBar.style.width = "100%";
+            showToast("Generated complete ID Dossier + 50 Ideation Sketches via Google Gemini!", "fa-solid fa-sparkles text-studio-green");
+            return;
+          }
+        }
+
+        // Intelligent Free Local Synthesis Engine when no API key is entered yet
+        const synthesized = synthesizeLocalProject(nameVal, briefVal, retailVal, volumeVal, regionVal);
+        appState.ideation.seedOffset += 23;
+        appState.ideation.sketchOverrides = {};
+        renderWorkflowData(synthesized);
+        pctTxt.textContent = "100%";
+        progressBar.style.width = "100%";
+        showToast("Synthesized complete ID workflow + 50 sketches! (Add free Gemini Key anytime for live vision AI)", "fa-solid fa-check-double text-studio-orange");
+      } catch (err) {
+        const fallback = synthesizeLocalProject(nameVal, briefVal, retailVal, volumeVal, regionVal);
+        renderWorkflowData(fallback);
+        showToast("Used built-in ID Synthesis Engine (check API config if using live Gemini).", "fa-solid fa-bolt text-amber-400");
+      } finally {
+        runBtn.disabled = false;
+        setTimeout(() => progressWrap.classList.add('hidden'), 900);
+      }
+    }
+
+    function synthesizeLocalProject(name, brief, retailOpt, volOpt, region) {
+      const clone = JSON.parse(JSON.stringify(DEFAULT_PROJECT_DATA));
+      const lower = (name + ' ' + brief).toLowerCase();
+      clone.productTitle = name;
+      clone.shortSummary = brief;
+      clone.step1.estimatedRetailPrice = retailOpt || (lower.includes('coffee') || lower.includes('tamper') ? '$159 USD' : lower.includes('cutter') ? '$189 USD' : '$279 USD');
+      clone.step1.retailIsEstimated = !retailOpt;
+      clone.step1.estimatedAnnualVolume = volOpt || '25,000 units/yr (Hardened Multi-Cavity Steel)';
+      clone.step1.volumeIsEstimated = !volOpt;
+      clone.step1.complianceBadges = region.split(/[(),/]+/).map(s => s.trim()).filter(Boolean);
+
+      if (lower.includes('tamper') || lower.includes('espresso') || lower.includes('coffee')) {
+        clone.step3.envelope_mm = { length: 64, width: 64, height: 108, cornerRadius: 24 };
+        clone.step3.targetWeightGrams = 420;
+        clone.step5.cmfColors = { primaryHex: '#1F242D', secondaryHex: '#CBD5E1', accentHex: '#F59E0B' };
+      } else if (lower.includes('cutter') || lower.includes('pen') || lower.includes('ultrasonic')) {
+        clone.step3.envelope_mm = { length: 34, width: 32, height: 174, cornerRadius: 12 };
+        clone.step3.targetWeightGrams = 165;
+        clone.step5.cmfColors = { primaryHex: '#1E293B', secondaryHex: '#0F172A', accentHex: '#38BDF8' };
+      }
+      clone.step4.imagePrompt = `Industrial design studio keyshot product render of ${name}, ${brief.substring(0, 140)}, precision anodized chamfers, matte VDI-27 polymer texture, dramatic softbox rim lighting`;
+      return clone;
+    }
+
+    // =========================================================================
+    // STEP 5: THREE.JS PARAMETRIC 3D MASSING, X-RAY GUTS & SCALE REFERENCE
+    // =========================================================================
+    let threeScene, threeCamera, threeRenderer, productRootGroup, upperShellMesh, lowerShellMesh, accentRingMesh;
+    let gutsGroup, handScaleMesh, wireframeOverlayGroup;
+    let isAutoRotating = true;
+    let isWireframeOn = false;
+    let orbitState = { dragging: false, prevX: 0, prevY: 0, rotY: 0.55, rotX: 0.24, zoom: 285 };
+
+    function initThreeViewport() {
+      const container = document.getElementById('threeViewportContainer');
+      if (!container || !window.THREE) return;
+
+      threeScene = new THREE.Scene();
+      threeScene.background = new THREE.Color(0x080a0e);
+
+      const w = container.clientWidth || 720;
+      const h = container.clientHeight || 400;
+      threeCamera = new THREE.PerspectiveCamera(38, w / h, 1, 2500);
+      updateCameraOrbitPosition();
+
+      threeRenderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+      threeRenderer.setSize(w, h);
+      threeRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      container.appendChild(threeRenderer.domElement);
+
+      // Studio 3-Point Lighting
+      threeScene.add(new THREE.AmbientLight(0xffffff, 0.65));
+      const keyLight = new THREE.DirectionalLight(0xffffff, 0.95);
+      keyLight.position.set(160, 260, 200);
+      threeScene.add(keyLight);
+
+      const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.55);
+      rimLight.position.set(-200, 120, -180);
+      threeScene.add(rimLight);
+
+      // Millimeter Floor Grid (200×200 mm)
+      const grid = new THREE.GridHelper(240, 24, 0xf97316, 0x1e293b);
+      grid.position.y = -95;
+      threeScene.add(grid);
+
+      productRootGroup = new THREE.Group();
+      threeScene.add(productRootGroup);
+
+      // 175mm 50th-Percentile Human Palm Reference Plate
+      const palmGeom = new THREE.BoxGeometry(88, 3, 175);
+      const palmMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true, transparent: true, opacity: 0.28 });
+      handScaleMesh = new THREE.Mesh(palmGeom, palmMat);
+      handScaleMesh.position.set(115, -93, 0);
+      threeScene.add(handScaleMesh);
+
+      // Mouse & Touch Orbit Controls
+      const dom = threeRenderer.domElement;
+      dom.addEventListener('mousedown', e => { orbitState.dragging = true; orbitState.prevX = e.clientX; orbitState.prevY = e.clientY; });
+      window.addEventListener('mouseup', () => { orbitState.dragging = false; });
+      window.addEventListener('mousemove', e => {
+        if (!orbitState.dragging) return;
+        orbitState.rotY += (e.clientX - orbitState.prevX) * 0.008;
+        orbitState.rotX = Math.max(-1.2, Math.min(1.2, orbitState.rotX + (e.clientY - orbitState.prevY) * 0.006));
+        orbitState.prevX = e.clientX;
+        orbitState.prevY = e.clientY;
+        updateCameraOrbitPosition();
+      });
+      dom.addEventListener('wheel', e => {
+        e.preventDefault();
+        orbitState.zoom = Math.max(120, Math.min(620, orbitState.zoom + e.deltaY * 0.25));
+        updateCameraOrbitPosition();
+      }, { passive: false });
+
+      dom.addEventListener('touchstart', e => {
+        if (e.touches.length === 1) {
+          orbitState.dragging = true;
+          orbitState.prevX = e.touches[0].clientX;
+          orbitState.prevY = e.touches[0].clientY;
+        }
+      }, { passive: true });
+      dom.addEventListener('touchmove', e => {
+        if (!orbitState.dragging || e.touches.length !== 1) return;
+        orbitState.rotY += (e.touches[0].clientX - orbitState.prevX) * 0.008;
+        orbitState.rotX = Math.max(-1.2, Math.min(1.2, orbitState.rotX + (e.touches[0].clientY - orbitState.prevY) * 0.006));
+        orbitState.prevX = e.touches[0].clientX;
+        orbitState.prevY = e.touches[0].clientY;
+        updateCameraOrbitPosition();
+      }, { passive: true });
+      dom.addEventListener('touchend', () => { orbitState.dragging = false; });
+
+      window.addEventListener('resize', onThreeWindowResize);
+      rebuildThreeProductAssembly();
+      animateThreeLoop();
+    }
+
+    function updateCameraOrbitPosition() {
+      if (!threeCamera) return;
+      threeCamera.position.x = orbitState.zoom * Math.sin(orbitState.rotY) * Math.cos(orbitState.rotX);
+      threeCamera.position.y = orbitState.zoom * Math.sin(orbitState.rotX);
+      threeCamera.position.z = orbitState.zoom * Math.cos(orbitState.rotY) * Math.cos(orbitState.rotX);
+      threeCamera.lookAt(0, 0, 0);
+    }
+
+    function onThreeWindowResize() {
+      const container = document.getElementById('threeViewportContainer');
+      if (!container || !threeRenderer || !threeCamera) return;
+      const w = container.clientWidth || 720;
+      const h = container.clientHeight || 400;
+      threeCamera.aspect = w / h;
+      threeCamera.updateProjectionMatrix();
+      threeRenderer.setSize(w, h);
+    }
+
+    function createRoundedExtrudeGeometry(L, W, H, R) {
+      const r = Math.min(R, L * 0.45, W * 0.45);
+      const hw = L / 2;
+      const hd = W / 2;
+      const shape = new THREE.Shape();
+      shape.moveTo(-hw + r, -hd);
+      shape.lineTo(hw - r, -hd);
+      shape.quadraticCurveTo(hw, -hd, hw, -hd + r);
+      shape.lineTo(hw, hd - r);
+      shape.quadraticCurveTo(hw, hd, hw - r, hd);
+      shape.lineTo(-hw + r, hd);
+      shape.quadraticCurveTo(-hw, hd, -hw, hd - r);
+      shape.lineTo(-hw, -hd + r);
+      shape.quadraticCurveTo(-hw, -hd, -hw + r, -hd);
+
+      const bevel = Math.min(2.5, r * 0.35, H * 0.12);
+      const geom = new THREE.ExtrudeGeometry(shape, {
+        depth: Math.max(4, H - bevel * 2),
+        bevelEnabled: true,
+        bevelSegments: 3,
+        steps: 1,
+        bevelSize: bevel,
+        bevelThickness: bevel
+      });
+      geom.rotateX(Math.PI / 2);
+      geom.center();
+      return geom;
+    }
+
+    function rebuildThreeProductAssembly() {
+      if (!productRootGroup || !window.THREE) return;
+      while (productRootGroup.children.length > 0) {
+        productRootGroup.remove(productRootGroup.children[0]);
+      }
+
+      const { length: L, width: W, height: H, bevel: R, partingPct } = appState.parametric;
+      const cmf = appState.currentData?.step5?.cmfColors || { primaryHex: '#262B33', secondaryHex: '#14171C', accentHex: '#F97316' };
+
+      const splitRatio = 0.5 - partingPct / 100;
+      const upperH = Math.max(12, H * splitRatio);
+      const lowerH = Math.max(12, H - upperH);
+
+      const xrayVal = Number(document.getElementById('xraySlider')?.value || 18) / 100;
+      const shellOpacity = Math.max(0.18, 1 - xrayVal * 0.82);
+
+      const upperMat = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(sanitizeHex(cmf.primaryHex)),
+        roughness: 0.42,
+        metalness: 0.25,
+        transparent: true,
+        opacity: shellOpacity,
+        wireframe: isWireframeOn
+      });
+      const lowerMat = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(sanitizeHex(cmf.secondaryHex)),
+        roughness: 0.65,
+        metalness: 0.12,
+        transparent: true,
+        opacity: shellOpacity,
+        wireframe: isWireframeOn
+      });
+
+      upperShellMesh = new THREE.Mesh(createRoundedExtrudeGeometry(L, W, upperH, R), upperMat);
+      lowerShellMesh = new THREE.Mesh(createRoundedExtrudeGeometry(L * 0.985, W * 0.985, lowerH, R), lowerMat);
+
+      const explodeGap = xrayVal * 26;
+      upperShellMesh.position.y = (H / 2 - upperH / 2) + explodeGap;
+      lowerShellMesh.position.y = (-H / 2 + lowerH / 2) - explodeGap;
+
+      productRootGroup.add(upperShellMesh);
+      productRootGroup.add(lowerShellMesh);
+
+      // CNC Accent Parting / Bayonet Collar
+      const ringGeom = new THREE.CylinderGeometry(Math.min(L, W) * 0.28, Math.min(L, W) * 0.28, 6, 32);
+      ringGeom.rotateX(Math.PI / 2);
+      const ringMat = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(sanitizeHex(cmf.accentHex)),
+        roughness: 0.25,
+        metalness: 0.78
+      });
+      accentRingMesh = new THREE.Mesh(ringGeom, ringMat);
+      accentRingMesh.position.set(0, upperShellMesh.position.y, W / 2 + 2);
+      productRootGroup.add(accentRingMesh);
+
+      // Internal "Guts" Sub-Assemblies + Amber Center-of-Gravity Sphere
+      gutsGroup = new THREE.Group();
+      const parts = appState.currentData?.step5?.internalParts3D || DEFAULT_PROJECT_DATA.step5.internalParts3D;
+      parts.forEach(pt => {
+        const pw = Math.min(L - 8, pt.w || 30);
+        const ph = Math.min(H * 0.36, pt.h || 40);
+        const pd = Math.min(W - 8, pt.d || 18);
+        const mesh = new THREE.Mesh(
+          new THREE.BoxGeometry(pw, ph, pd),
+          new THREE.MeshStandardMaterial({ color: new THREE.Color(sanitizeHex(pt.color)), roughness: 0.35, metalness: 0.3 })
+        );
+        mesh.position.y = Math.max(-H * 0.36, Math.min(H * 0.36, pt.yOffset || 0));
+        gutsGroup.add(mesh);
+      });
+
+      const cogSphere = new THREE.Mesh(
+        new THREE.SphereGeometry(4.5, 16, 16),
+        new THREE.MeshBasicMaterial({ color: 0xfbbf24 })
+      );
+      cogSphere.position.set(0, -H * 0.08, 0);
+      gutsGroup.add(cogSphere);
+      productRootGroup.add(gutsGroup);
+
+      document.getElementById('hudDimsLabel').textContent = `${L} × ${W} × ${H} mm`;
+    }
+
+    function animateThreeLoop() {
+      requestAnimationFrame(animateThreeLoop);
+      if (isAutoRotating && productRootGroup && !orbitState.dragging) {
+        productRootGroup.rotation.y += 0.006;
+      }
+      if (threeRenderer && threeScene && threeCamera) {
+        threeRenderer.render(threeScene, threeCamera);
+      }
+    }
+
+    function updateXrayExplode(val) {
+      document.getElementById('xrayPctLabel').textContent = `${val}%`;
+      rebuildThreeProductAssembly();
+    }
+
+    function updateParametricLabels() {
+      document.getElementById('valParamL').textContent = `${appState.parametric.length}mm`;
+      document.getElementById('valParamW').textContent = `${appState.parametric.width}mm`;
+      document.getElementById('valParamH').textContent = `${appState.parametric.height}mm`;
+      document.getElementById('valParamR').textContent = `${appState.parametric.bevel}mm`;
+      document.getElementById('valParamSplit').textContent = `${appState.parametric.partingPct}%`;
+    }
+
+    function onParametricSliderChange() {
+      appState.parametric.length = Number(document.getElementById('sliderParamL').value);
+      appState.parametric.width = Number(document.getElementById('sliderParamW').value);
+      appState.parametric.height = Number(document.getElementById('sliderParamH').value);
+      appState.parametric.bevel = Number(document.getElementById('sliderParamR').value);
+      appState.parametric.partingPct = Number(document.getElementById('sliderParamSplit').value);
+      appState.parametric.wallMm = Number(document.getElementById('wallShellSelect').value || 2.5);
+
+      updateParametricLabels();
+      document.getElementById('s3EnvelopeDims').textContent = `${appState.parametric.length} × ${appState.parametric.width} × ${appState.parametric.height} mm`;
+      rebuildThreeProductAssembly();
+      renderOrthographicBlueprintSVG();
+      drawProceduralStudioRender();
+    }
+
+    function toggleAutoRotate(checked) { isAutoRotating = checked; }
+    function toggleWireframeGrid(checked) { isWireframeOn = checked; rebuildThreeProductAssembly(); }
+    function toggleHandScaleRef(checked) { if (handScaleMesh) handScaleMesh.visible = checked; }
+    function resetCameraView() {
+      orbitState = { dragging: false, prevX: 0, prevY: 0, rotY: 0.55, rotX: 0.24, zoom: 285 };
+      if (productRootGroup) productRootGroup.rotation.set(0, 0, 0);
+      updateCameraOrbitPosition();
+    }
+
+    // =========================================================================
+    // DIRECT STUDIO & CAD HANDOVER EXPORTS (PDF, JPEG, MD, STL, STEP, WEBM)
+    // =========================================================================
+    function exportPDSPdf() {
+      if (!window.jspdf) return;
+      const { jsPDF } = window.jspdf;
+      const d = appState.currentData;
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+      // Page 1: Steps 1–3 Specification + 3D Snapshot
+      doc.setFillColor(12, 15, 20);
+      doc.rect(0, 0, 210, 297, 'F');
+      doc.setTextColor(249, 115, 22);
+      doc.setFontSize(10);
+      doc.text("ID.FLOW // PRODUCT DESIGN SPECIFICATION & DOSSIER", 14, 15);
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(16);
+      doc.text(d.productTitle.substring(0, 58), 14, 24);
+      doc.setTextColor(148, 163, 184);
+      doc.setFontSize(9);
+      doc.text(doc.splitTextToSize(d.shortSummary, 182), 14, 31);
+
+      doc.setTextColor(56, 189, 248);
+      doc.setFontSize(10);
+      doc.text("01 // COMMERCIAL & TOOLING CONSTRAINTS", 14, 46);
+      doc.setTextColor(226, 232, 240);
+      doc.setFontSize(9);
+      doc.text(`Retail Target: ${d.step1.estimatedRetailPrice} (${d.step1.retailIsEstimated ? 'AI Est.' : 'User'})   |   Volume: ${d.step1.estimatedAnnualVolume}`, 14, 53);
+      doc.text(`Landed BOM: ${d.step1.targetBom}   |   Timeline: ${d.step1.timeline}`, 14, 59);
+      doc.text(doc.splitTextToSize(`Tooling: ${d.step1.toolingRecommendation}`, 182), 14, 65);
+
+      doc.setTextColor(56, 189, 248);
+      doc.setFontSize(10);
+      doc.text(`02 // PHYSICAL ENVELOPE: ${appState.parametric.length} x ${appState.parametric.width} x ${appState.parametric.height} mm (${d.step3.targetWeightGrams}g)`, 14, 82);
+      let y = 89;
+      (d.step3.internalGuts || []).forEach(g => {
+        doc.setTextColor(249, 115, 22);
+        doc.text(`• ${g.name} [${g.dims}]`, 16, y);
+        y += 5;
+      });
+
+      if (threeRenderer) {
+        threeRenderer.render(threeScene, threeCamera);
+        const snap = threeRenderer.domElement.toDataURL('image/jpeg', 0.92);
+        doc.addImage(snap, 'JPEG', 14, y + 6, 182, 98);
+      }
+
+      // Page 2: Embed Frame 01 & Frame 05 Ideation Pin-Up Sheets
+      doc.addPage('a4', 'portrait');
+      doc.setFillColor(12, 15, 20);
+      doc.rect(0, 0, 210, 297, 'F');
+      doc.setTextColor(249, 115, 22);
+      doc.setFontSize(11);
+      doc.text("03 // STEP 4 IDEATION HIGHLIGHTS (FRAMES 01 & 05 — 20 OF 50 SKETCHES)", 14, 16);
+      const b1 = buildIdeationFrameBoardCanvas(0).toDataURL('image/jpeg', 0.88);
+      const b5 = buildIdeationFrameBoardCanvas(4).toDataURL('image/jpeg', 0.88);
+      doc.addImage(b1, 'JPEG', 12, 22, 186, 122);
+      doc.addImage(b5, 'JPEG', 12, 152, 186, 122);
+
+      doc.save(`${slugifyTitle()}_ID_Dossier.pdf`);
+      showToast("Exported Multi-Page PDS + Ideation + 3D PDF Dossier!", "fa-solid fa-file-pdf text-red-400");
+    }
+
+    function exportStudioJpeg() {
+      const sheet = document.createElement('canvas');
+      sheet.width = 1600;
+      sheet.height = 1000;
+      const ctx = sheet.getContext('2d');
+      ctx.fillStyle = '#0B0D10';
+      ctx.fillRect(0, 0, 1600, 1000);
+
+      ctx.fillStyle = '#F97316';
+      ctx.font = 'bold 20px "JetBrains Mono", monospace';
+      ctx.fillText('ID.FLOW // INDUSTRIAL DESIGN PRESENTATION SHEET', 44, 52);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = 'bold 34px "Inter", sans-serif';
+      ctx.fillText(appState.currentData.productTitle.substring(0, 52), 44, 96);
+
+      if (threeRenderer) {
+        threeRenderer.render(threeScene, threeCamera);
+        ctx.drawImage(threeRenderer.domElement, 44, 130, 860, 540);
+      }
+
+      // Include 4 Ideation Sketch Thumbnails on the right
+      const thumb = document.createElement('canvas');
+      thumb.width = 440;
+      thumb.height = 300;
+      [[0, 1], [1, 2], [3, 0], [4, 2]].forEach(([f, s], idx) => {
+        drawIndustrialSketchOnCanvas(thumb, f, s);
+        const tx = 930 + (idx % 2) * 320;
+        const ty = 130 + Math.floor(idx / 2) * 275;
+        ctx.drawImage(thumb, tx, ty, 305, 255);
+      });
+
+      ctx.fillStyle = '#12161C';
+      ctx.fillRect(44, 710, 1512, 240);
+      ctx.fillStyle = '#38BDF8';
+      ctx.font = 'bold 20px "JetBrains Mono", monospace';
+      ctx.fillText(`ENVELOPE: ${appState.parametric.length} × ${appState.parametric.width} × ${appState.parametric.height} mm   |   MASS: ${appState.currentData.step3.targetWeightGrams}g   |   BOM: ${appState.currentData.step1.targetBom}`, 72, 765);
+      ctx.fillStyle = '#CBD5E1';
+      ctx.font = '18px "Inter", sans-serif';
+      ctx.fillText(appState.currentData.shortSummary.substring(0, 115), 72, 815);
+      ctx.fillStyle = '#94A3B8';
+      ctx.font = '16px "JetBrains Mono", monospace';
+      ctx.fillText(`TOOLING: ${appState.currentData.step1.toolingRecommendation.substring(0, 108)}`, 72, 865);
+
+      sheet.toBlob(blob => {
+        if (blob) triggerDownloadBlob(blob, `${slugifyTitle()}_Presentation.jpg`);
+      }, 'image/jpeg', 0.94);
+      showToast("Exported 1600×1000 Studio Presentation JPEG!", "fa-solid fa-image text-amber-400");
+    }
+
+    function downloadPDSMarkdown() {
+      const d = appState.currentData;
+      const md = `# ${d.productTitle}\n\n> ${d.shortSummary}\n\n## Step 1: Constraints & Teardown\n- **Retail Target:** ${d.step1.estimatedRetailPrice}\n- **Annual Volume:** ${d.step1.estimatedAnnualVolume}\n- **Target BOM:** ${d.step1.targetBom}\n- **Tooling:** ${d.step1.toolingRecommendation}\n\n## Step 3: PDS Envelope\n- **Dimensions:** ${appState.parametric.length} × ${appState.parametric.width} × ${appState.parametric.height} mm\n- **Target Mass:** ${d.step3.targetWeightGrams} g\n\n## Step 4: 5-Frame × 10 Sketches Ideation Summary (50 Sketches)\n${IDEATION_FRAME_DEFINITIONS.map((f, fi) => `### ${f.title}\n` + f.variants.map((_, si) => { const s = getSketchDescriptor(fi, si); return `- **${s.code} [${s.style}] ${s.title}:** ${s.note}`; }).join('\n')).join('\n\n')}\n`;
+      triggerDownloadBlob(new Blob([md], { type: 'text/markdown' }), `${slugifyTitle()}_PDS_Spec.md`);
+      showToast("Exported complete PDS & 50-Sketch Markdown Spec (.md)!", "fa-solid fa-file-lines text-studio-alum");
+    }
+
+    // Binary Millimeter STL Exporter (Z-Up for Cura / PrusaSlicer / Bambu Studio)
+    function exportBinarySTL() {
+      const { length: L, width: W, height: H, bevel: R } = appState.parametric;
+      const geom = createRoundedExtrudeGeometry(L, W, H, R);
+      geom.rotateX(Math.PI / 2); // Convert Y-up to Z-up for 3D slicers
+      geom.translate(0, 0, H / 2);
+      const nonIndexed = geom.index ? geom.toNonIndexed() : geom;
+      const pos = nonIndexed.attributes.position;
+      const triCount = pos.count / 3;
+
+      const buffer = new ArrayBuffer(84 + triCount * 50);
+      const dv = new DataView(buffer);
+      dv.setUint32(80, triCount, true);
+
+      let offset = 84;
+      const vA = new THREE.Vector3(), vB = new THREE.Vector3(), vC = new THREE.Vector3();
+      const cb = new THREE.Vector3(), ab = new THREE.Vector3();
+
+      for (let i = 0; i < triCount; i++) {
+        vA.fromBufferAttribute(pos, i * 3);
+        vB.fromBufferAttribute(pos, i * 3 + 1);
+        vC.fromBufferAttribute(pos, i * 3 + 2);
+        cb.subVectors(vC, vB);
+        ab.subVectors(vA, vB);
+        cb.cross(ab).normalize();
+
+        dv.setFloat32(offset, cb.x, true);
+        dv.setFloat32(offset + 4, cb.y, true);
+        dv.setFloat32(offset + 8, cb.z, true);
+        [vA, vB, vC].forEach((v, idx) => {
+          const base = offset + 12 + idx * 12;
+          dv.setFloat32(base, v.x, true);
+          dv.setFloat32(base + 4, v.y, true);
+          dv.setFloat32(base + 8, v.z, true);
+        });
+        dv.setUint16(offset + 48, 0, true);
+        offset += 50;
+      }
+
+      triggerDownloadBlob(new Blob([buffer], { type: 'application/sla' }), `${slugifyTitle()}_${L}x${W}x${H}mm.stl`);
+      showToast(`Exported true-millimeter Binary STL (${L}×${W}×${H}mm) for 3D printing!`, "fa-solid fa-cubes text-studio-orange");
+    }
+
+    // ISO-10303-21 AP214 Solid B-Rep STEP Exporter (Upper/Lower Split Housings + Internal Keep-Out Solids)
+    function exportISO10303STEP() {
+      const { length: L, width: W, height: H, partingPct } = appState.parametric;
+      const splitRatio = 0.5 - partingPct / 100;
+      const upperH = Math.max(10, Number((H * splitRatio).toFixed(2)));
+      const lowerH = Math.max(10, Number((H - upperH).toFixed(2)));
+
+      let eid = 100;
+      const lines = [];
+      const add = (str) => { const id = ++eid; lines.push(`#${id}=${str};`); return id; };
+
+      const appCtx = add(`APPLICATION_CONTEXT('automotive_design')`);
+      add(`APPLICATION_PROTOCOL_DEFINITION('international standard','automotive_design',2000,#${appCtx})`);
+      const lenUnit = add(`(LENGTH_UNIT()NAMED_UNIT(*)SI_UNIT(.MILLI.,.METRE.))`);
+      const angUnit = add(`(NAMED_UNIT(*)PLANE_ANGLE_UNIT()SI_UNIT($,.RADIAN.))`);
+      const solUnit = add(`(NAMED_UNIT(*)SOLID_ANGLE_UNIT()SI_UNIT($,.STERADIAN.))`);
+      const unc = add(`UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE(1.E-05),#${lenUnit},'distance_accuracy_value','confusion accuracy')`);
+      const geomCtx = add(`(GEOMETRIC_REPRESENTATION_CONTEXT(3)GLOBAL_UNCERTAINTY_ASSIGNED_CONTEXT((#${unc}))GLOBAL_UNIT_ASSIGNED_CONTEXT((#${lenUnit},#${angUnit},#${solUnit}))REPRESENTATION_CONTEXT('ID_FLOW','3D'))`);
+
+      function buildBRepBox(name, cx, cy, cz, dx, dy, dz) {
+        const x0 = (cx - dx / 2).toFixed(3), x1 = (cx + dx / 2).toFixed(3);
+        const y0 = (cy - dy / 2).toFixed(3), y1 = (cy + dy / 2).toFixed(3);
+        const z0 = (cz - dz / 2).toFixed(3), z1 = (cz + dz / 2).toFixed(3);
+        const coords = [
+          [x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0],
+          [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]
+        ];
+        const vIds = coords.map(c => {
+          const cp = add(`CARTESIAN_POINT('',(${c[0]},${c[1]},${c[2]}))`);
+          return { cp, vp: add(`VERTEX_POINT('',#${cp})`) };
+        });
+
+        function edge(i, j) {
+          const p1 = coords[i], p2 = coords[j];
+          const vx = (p2[0] - p1[0]).toFixed(3), vy = (p2[1] - p1[1]).toFixed(3), vz = (p2[2] - p1[2]).toFixed(3);
+          const dir = add(`DIRECTION('',(${vx},${vy},${vz}))`);
+          const vec = add(`VECTOR('',#${dir},1.0)`);
+          const ln = add(`LINE('',#${vIds[i].cp},#${vec})`);
+          return add(`EDGE_CURVE('',#${vIds[i].vp},#${vIds[j].vp},#${ln},.T.)`);
+        }
+
+        const facesDef = [
+          { idx: [0, 3, 2, 1], n: [0, 0, -1], ref: [1, 0, 0] },
+          { idx: [4, 5, 6, 7], n: [0, 0, 1], ref: [1, 0, 0] },
+          { idx: [0, 1, 5, 4], n: [0, -1, 0], ref: [1, 0, 0] },
+          { idx: [2, 3, 7, 6], n: [0, 1, 0], ref: [-1, 0, 0] },
+          { idx: [1, 2, 6, 5], n: [1, 0, 0], ref: [0, 1, 0] },
+          { idx: [3, 0, 4, 7], n: [-1, 0, 0], ref: [0, -1, 0] }
+        ];
+
+        const advFaces = facesDef.map(f => {
+          const oe = [0, 1, 2, 3].map(k => {
+            const a = f.idx[k], b = f.idx[(k + 1) % 4];
+            const ec = edge(a, b);
+            return add(`ORIENTED_EDGE('',*,*,#${ec},.T.)`);
+          });
+          const loop = add(`EDGE_LOOP('',(${oe.map(id => '#' + id).join(',')}))`);
+          const fBound = add(`FACE_OUTER_BOUND('',#${loop},.T.)`);
+          const dNorm = add(`DIRECTION('',(${f.n[0]}.0,${f.n[1]}.0,${f.n[2]}.0))`);
+          const dRef = add(`DIRECTION('',(${f.ref[0]}.0,${f.ref[1]}.0,${f.ref[2]}.0))`);
+          const ax2 = add(`AXIS2_PLACEMENT_3D('',#${vIds[f.idx[0]].cp},#${dNorm},#${dRef})`);
+          const pln = add(`PLANE('',#${ax2})`);
+          return add(`ADVANCED_FACE('',(#${fBound}),#${pln},.T.)`);
+        });
+
+        const shell = add(`CLOSED_SHELL('${name}_Shell',(${advFaces.map(id => '#' + id).join(',')}))`);
+        return add(`MANIFOLD_SOLID_BREP('${name}',#${shell})`);
+      }
+
+      const solids = [
+        buildBRepBox('Lower_Housing_Shell', 0, 0, lowerH / 2, L, W, lowerH),
+        buildBRepBox('Upper_Housing_Shell', 0, 0, lowerH + upperH / 2 + 0.5, L, W, upperH),
+        buildBRepBox('Internal_Logic_PCB_Keepout', 0, 0, H * 0.52, Math.max(12, L - 12), Math.max(10, W - 14), 8),
+        buildBRepBox('Internal_Battery_Cell_Keepout', 0, 0, H * 0.24, Math.max(12, L - 16), Math.max(10, W - 16), Math.max(14, lowerH * 0.6))
+      ];
+
+      const origin = add(`CARTESIAN_POINT('',(0.0,0.0,0.0))`);
+      const dz = add(`DIRECTION('',(0.0,0.0,1.0))`);
+      const dx = add(`DIRECTION('',(1.0,0.0,0.0))`);
+      const rootAx = add(`AXIS2_PLACEMENT_3D('',#${origin},#${dz},#${dx})`);
+      add(`ADVANCED_BREP_SHAPE_REPRESENTATION('${slugifyTitle()}_CAD_Assembly',(${solids.map(s => '#' + s).join(',')},#${rootAx}),#${geomCtx})`);
+
+      const stepContent = `ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('ID.FLOW Parametric Industrial Design Solid CAD Assembly'),'2;1');\nFILE_NAME('${slugifyTitle()}.step','${new Date().toISOString()}',('ID.FLOW Designer'),('ID.FLOW Studio'),'ID.FLOW AP214 Exporter','ID.FLOW','');\nFILE_SCHEMA(('AUTOMOTIVE_DESIGN { 1 0 10303 214 1 1 1 1 }'));\nENDSEC;\nDATA;\n${lines.join('\n')}\nENDSEC;\nEND-ISO-10303-21;\n`;
+
+      triggerDownloadBlob(new Blob([stepContent], { type: 'application/step' }), `${slugifyTitle()}_AP214.step`);
+      showToast("Exported ISO-10303-21 AP214 Solid Assembly (.STEP) for SolidWorks / Fusion / Rhino!", "fa-solid fa-cube text-studio-cyan");
+    }
+
+    // 5-Second 360° Turntable Video Recorder (.webm)
+    function record360TurntableVideo() {
+      if (!threeRenderer || !window.MediaRecorder) {
+        showToast("WebM Canvas MediaRecorder is not supported in this browser.", "fa-solid fa-circle-info text-amber-400");
+        return;
+      }
+      const badge = document.getElementById('turntableRecBadge');
+      badge.classList.remove('hidden');
+      const stream = threeRenderer.domElement.captureStream(30);
+      const chunks = [];
+      const rec = new MediaRecorder(stream, { mimeType: MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm' });
+
+      const prevAuto = isAutoRotating;
+      isAutoRotating = false;
+      const startRot = productRootGroup ? productRootGroup.rotation.y : 0;
+      const startTime = performance.now();
+      const duration = 5000;
+
+      function spinStep(now) {
+        const t = Math.min(1, (now - startTime) / duration);
+        if (productRootGroup) productRootGroup.rotation.y = startRot + t * Math.PI * 2;
+        if (t < 1) requestAnimationFrame(spinStep);
+      }
+
+      rec.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+      rec.onstop = () => {
+        badge.classList.add('hidden');
+        isAutoRotating = prevAuto;
+        triggerDownloadBlob(new Blob(chunks, { type: 'video/webm' }), `${slugifyTitle()}_360_Turntable.webm`);
+        showToast("Exported 5-second 360° Turntable Video (.webm)!", "fa-solid fa-video text-studio-green");
+      };
+
+      rec.start();
+      requestAnimationFrame(spinStep);
+      setTimeout(() => rec.stop(), duration + 80);
+    }
+
+    // =========================================================================
+    // BOOTSTRAP WORKBENCH ON WINDOW LOAD
+    // =========================================================================
+    window.onload = function () {
+      refreshApiStatusBadge();
+      initThreeViewport();
+      renderWorkflowData(DEFAULT_PROJECT_DATA);
+    };
+  </script>
+</body>
+</html>
